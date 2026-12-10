@@ -179,9 +179,9 @@ class RecordProcessor:
                 await self.on_retry(rec)
 
         try:
-            existing, n = await retry_async(lambda: self.target.get(cfg.target_entity, key), cfg.retry,
+            # ``attempts`` reports write attempts; lookup retries are still surfaced via on_retry.
+            existing, _ = await retry_async(lambda: self.target.get(cfg.target_entity, key), cfg.retry,
                                             timeout=cfg.write_timeout_seconds, on_retry=counting_retry)
-            attempts_total += n
             decision = self._decide(payload, existing, prev, raw)
             if decision.action == "manual":
                 await self.idem.release(idem_key)
