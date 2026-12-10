@@ -1,0 +1,33 @@
+customer_id,first_name,last_name,Email,phone,company,country,lifetime_value,active,signup_date,city,postal_code,last_modified
+CUST-001,  alice ,JOHNSON, Alice.Johnson@Example.com ,+1 (415) 555-0101,Northwind Traders,United States,"1,250.50",Yes,2023-01-15,san francisco,94105,2026-11-01T10:00:00Z
+CUST-002,Bob,Smith,bob at example.com,415-555-0102,Contoso,USA,300,yes,15/02/2023,Seattle,98101,2026-11-01T10:05:00Z
+cust-003,carla,  de la cruz,carla.delacruz@example.com,+34 91 555 0103,Fabrikam  SA,Spain,"$4,000.00",TRUE,03/20/2023,madrid,28001,2026-11-01T10:10:00Z
+CUST-004,Dmitri,Ivanov,dmitri.ivanov@example.com,,Initech,Germany,N/A,1,2023-04-01,Berlin,10115,2026-11-01T10:15:00Z
+CUST-005,Eve,Martin,,+33 1 55 55 01 05,Globex,France,820.10,no,2023-05-05,Paris,75001,2026-11-01T10:20:00Z
+CUST-006,Femi,Adebayo,femi.adebayo@example.com,+234 1 555 0106,Umbrella Co,Nigeria,150.00,Y,31-31-2023,Lagos,100001,2026-11-01T10:25:00Z
+CUST-007,Grace,Hopper,grace.hopper@example.com,+1 212 555 0107,Hooli,US,-75.00,yes,2023-07-07,new york,10001,2026-11-01T10:30:00Z
+CUST-008,Hiro,Tanaka,hiro.tanaka@example.com,+81 3 5555 0108,Stark Supply,Japan,2200,active,2023-08-08,Tokyo,100-0001,2026-11-01T10:35:00Z
+CUST-009,Ines,Silva,ines.silva@example.com,+351 21 555 0109,Wayne Logistics,Atlantis,560.00,yes,2023-09-09,Lisbon,1100-001,2026-11-01T10:40:00Z
+CUST-010,Jamal,Khan,jamal.khan.flaky@example.com,+44 20 5555 0110,Tyrell Systems,United Kingdom,975.25,yes,2023-10-10,london,EC1A 1BB,2026-11-01T10:45:00Z
+CUST-011,Kira,Novak,kira.novak@example.com,+420 2 5555 0111,Cyberdyne,Czechia,410,no,2023-11-11,Prague,110 00,2026-11-01T10:50:00Z
+CUST-012,Liam,O'Brien,liam.obrien@example.com,+353 1 555 0112,Vandelay Industries,Ireland,1800.00,yes,2023-12-12,dublin,D01 F5P2,2026-11-01T10:55:00Z
+CUST-013,Mei,Chen,mei.chen@example.com,+86 10 5555 0113,Northwind Traders,China,3050.75,1,2024-01-13,Beijing,100000,2026-11-01T11:00:00Z
+CUST-014,Nadia,Haddad,nadia.haddad@example.com,+961 1 555 0114,Contoso,Lebanon,99.99,yes,2024-02-14,Beirut,1100,2026-11-01T11:05:00Z
+CUST-015,Oscar,Lindqvist,oscar.lindqvist@example.com,+46 8 555 0115,Fabrikam,Sweden,640.00,true,2024-03-15,stockholm,111 22,2026-11-01T11:10:00Z
+CUST-016,Priya,Sharma,priya.sharma@example.com,+91 80 5555 0116,Initech,India,"12,500",yes,2024-04-16,Bengaluru,560001,2026-11-01T11:15:00Z
+CUST-017,Quentin,Dubois,quentin.dubois@example.com,+33 4 55 55 01 17,Globex,France,720.00,no,2024-05-17,lyon,69001,2026-11-01T11:20:00Z
+CUST-018,Rosa,Garcia,rosa.garcia@example.com,+52 55 5555 0118,Umbrella Co,Mexico,1430.40,yes,2024-06-18,Mexico City,06000,2026-11-01T11:25:00Z
+CUST-019,Sven,Berg,sven.berg@example.com,+47 22 55 01 19,Hooli,Norway,880.00,yes,2024-07-19,oslo,0150,2026-11-01T11:30:00Z
+CUST-020,Tara,Walsh,tara.walsh@example.com,+61 2 5555 0120,Stark Supply,Australia,2600.00,yes,2024-08-20,Sydney,2000,2026-11-01T11:35:00Z
+CUST-021,Uma,Rao,uma.rao@example.com,+91 22 5555 0121,Wayne Logistics,India,350.00,maybe,2024-09-21,Mumbai,400001,2026-11-01T11:40:00Z
+CUST-022,Victor,Popescu,victor.popescu@example.com,+40 21 555 0122,Tyrell Systems,Romania,1120.00,yes,2024-10-22,Bucharest,010011
+CUST-023,Wen,Zhang,wen.zhang@example.com,+86 21 5555 0123,Cyberdyne,China,505.50,yes,2024-11-23,shanghai,200000,2026-11-01T11:50:00Z
+,Xavi,Moreno,xavi.moreno@example.com,+34 93 555 0124,Vandelay Industries,Spain,760.00,yes,2024-12-24,Barcelona,08001,2026-11-01T11:55:00Z
+CUST-025,Yara,Costa,yara.costa.flaky@example.com,+55 11 5555 0125,Northwind Traders,Brazil,1990.00,yes,2025-01-25,sao paulo,01000-000,2026-11-01T12:00:00Z
+CUST-001,  alice ,JOHNSON, Alice.Johnson@Example.com ,+1 (415) 555-0101,Northwind Traders,United States,"1,250.50",Yes,2023-01-15,san francisco,94105,2026-11-01T10:00:00Z
+CUST-013,Mei,Chen,mei.chen@newdomain.example.com,+86 10 5555 0113,Northwind Traders,China,3100.00,1,2024-01-13,Beijing,100000,2026-11-02T09:00:00Z
+CUST-028,Zoe,Kowalski,zoe.kowalski@example.com,+48 22 555 0128,Contoso,Poland,430.00,yes,2025-02-28,warsaw,00-001,2026-11-01T12:10:00Z
+CUST-029,Arjun,Mehta,arjun.mehta@example.com,+91 11 5555 0129,Fabrikam,India,2750.00,yes,2025-03-29,new delhi,110001,2026-11-01T12:15:00Z
+CUST-030,Beatriz,Souza,beatriz.souza@example.com,+55 21 5555 0130,Initech,Brazil,615.00,no,2025-04-30,rio de janeiro,20000-000,2026-11-01T12:20:00Z
+CUST-031,Caleb,Nguyen,caleb.nguyen@example.com,+84 28 5555 0131,Globex,Vietnam,845.00,yes,2025-05-31,ho chi minh city,700000,2026-11-01T12:25:00Z
+CUST-032,Divya,Pillai,divya.pillai@example.com,+91 471 555 0132,Umbrella Co,India,1305.00,yes,2025-06-01,Trivandrum,695001,2026-11-01T12:30:00Z

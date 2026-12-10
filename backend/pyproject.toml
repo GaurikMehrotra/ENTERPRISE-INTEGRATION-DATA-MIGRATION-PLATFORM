@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eip-backend"
+version = "0.1.0"
+description = "Enterprise Integration & Data Migration Platform — control plane, workers and demo systems"
+requires-python = ">=3.12"
+dependencies = [
+  "integration-core",               # installed from ../packages/integration_core (editable in dev)
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "sqlalchemy[asyncio]>=2.0.30",
+  "asyncpg>=0.29",
+  "alembic>=1.13",
+  "psycopg2-binary>=2.9",           # alembic migrations (sync driver)
+  "redis>=5.0",
+  "httpx>=0.27",
+  "cryptography>=42",
+  "pyjwt>=2.8",
+  "prometheus-client>=0.20",
+  "python-multipart>=0.0.9",
+  "email-validator>=2.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["eip", "demo_systems"]

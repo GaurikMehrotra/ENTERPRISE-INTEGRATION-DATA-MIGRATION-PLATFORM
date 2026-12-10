@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "integration-core"
+version = "0.1.0"
+description = "Reusable, framework-independent integration foundation: connectors, credentials, canonical records, mapping, validation, idempotency, retries, DLQ, reconciliation and webhooks."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+dependencies = [
+  "pydantic>=2.8,<3",
+  "httpx>=0.27,<1",
+  "cryptography>=42",
+]
+
+[project.optional-dependencies]
+jsonschema = ["jsonschema>=4.21"]
+
+# Third-party packages (e.g. Project 2 finance connectors) can expose connectors through the
+# "integration_core.connectors" entry-point group; see ConnectorRegistry.load_entry_points().
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/integration_core"]
