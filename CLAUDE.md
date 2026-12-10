@@ -57,7 +57,7 @@ cd frontend && npx tsc --noEmit && npm run build
    You should not need to scan `backend/` or `frontend/`.
 2. Depend on the core with a **pinned commit SHA**:
    `integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@<SHA>#subdirectory=packages/integration_core`
-   (the release tag `integration-core-v0.1.0` gives the SHA). Assert `integration_core.API_VERSION == "1"`.
+   (0.1.0 = `31fb27c110f34d3afe3b59647d86b48de4c17c94`). Assert `integration_core.API_VERSION == "1"`.
 3. Implement the store protocols (`IdempotencyStore`, `RecordStateStore`, cursor persistence, `AuditSink`,
    `CredentialResolver`, `Authorizer`) in Project 2. Use `backend/eip/services/runner.py`, `services/credentials.py`
    and `audit.py` as SQL reference implementations.

@@ -31,7 +31,8 @@ capability**. Consumers implement domain logic in their own application.
 Production consumers pin an immutable commit (or the matching release tag) — never a floating branch:
 
 ```bash
-pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@COMMIT_SHA#subdirectory=packages/integration_core"
+# 0.1.0 is commit 31fb27c110f34d3afe3b59647d86b48de4c17c94
+pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@31fb27c110f34d3afe3b59647d86b48de4c17c94#subdirectory=packages/integration_core"
 ```
 
 Local development of the monorepo installs it editable: `pip install -e "packages/integration_core[jsonschema]"`.

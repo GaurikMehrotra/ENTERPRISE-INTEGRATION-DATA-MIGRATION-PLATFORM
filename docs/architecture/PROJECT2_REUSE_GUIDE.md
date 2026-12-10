@@ -18,22 +18,22 @@ to keep this guide accurate.
 | Source root | `packages/integration_core/src/integration_core/` |
 | Distribution name | `integration-core` (import name `integration_core`) |
 | Version | `0.1.0` · public API version `1` |
-| Release tag | `integration-core-v0.1.0` |
+| Pinned commit for 0.1.0 | `31fb27c110f34d3afe3b59647d86b48de4c17c94` |
+| Release tag | `integration-core-v0.1.0` (planned; to be created on the commit above) |
 | Runnable example | `packages/integration_core/examples/standalone_pipeline.py` |
 
 ## 2. Installation method
 
-**Production / CI:** pin an immutable commit SHA. Using the release tag's SHA is recommended. Never use a branch name.
+**Production / CI:** pin an immutable commit SHA. Never use a branch name. Version 0.1.0 is commit `31fb27c110f34d3afe3b59647d86b48de4c17c94`:
 
 ```text
-# requirements.txt / pyproject dependency (PEP 508)
-integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@COMMIT_SHA#subdirectory=packages/integration_core
+# requirements.txt / pyproject dependency (PEP 508); general form: …@COMMIT_SHA#subdirectory=packages/integration_core
+integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@31fb27c110f34d3afe3b59647d86b48de4c17c94#subdirectory=packages/integration_core
 ```
 
 ```bash
-# resolve the SHA behind the release tag, then pin that SHA
-git ls-remote https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git refs/tags/integration-core-v0.1.0
-pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@<sha>#subdirectory=packages/integration_core"
+pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@31fb27c110f34d3afe3b59647d86b48de4c17c94#subdirectory=packages/integration_core"
+# for later releases: git ls-remote https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git refs/tags/integration-core-vX.Y.Z → pin the SHA it returns
 ```
 
 Add the extra for JSON Schema validation: `integration-core[jsonschema] @ git+…`.
