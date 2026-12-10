@@ -1,0 +1,23 @@
+# Local development infrastructure only (PostgreSQL 16 + Redis). Not a deployment manifest.
+# The API, worker, demo systems and web app run on the host: see README.md ("Local setup").
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: eip            # schema owner, used only by Alembic migrations
+      POSTGRES_PASSWORD: eip_dev
+      POSTGRES_DB: eip
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-app-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eip -d eip"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+volumes:
+  pgdata:

@@ -126,3 +126,13 @@ class EntitySchemaRegistry:
 from .validation.rules import FieldSpec  # noqa: E402  (resolve forward ref)
 
 EntitySchema.model_rebuild()
+
+__all__ = [
+    "ExternalId",
+    "Provenance",
+    "stable_json",
+    "content_hash",
+    "CanonicalRecord",
+    "EntitySchema",
+    "EntitySchemaRegistry",
+]

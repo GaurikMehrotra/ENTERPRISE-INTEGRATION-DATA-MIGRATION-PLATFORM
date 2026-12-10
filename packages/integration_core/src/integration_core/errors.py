@@ -135,3 +135,20 @@ def classify_exception(exc: BaseException) -> IntegrationError:
         return TransientError("Network error while contacting remote system")
     return IntegrationError("Unexpected internal error", category=ErrorCategory.INTERNAL,
                             details={"type": type(exc).__name__})
+
+__all__ = [
+    "ErrorCategory",
+    "TRANSIENT_CATEGORIES",
+    "QUARANTINE_CATEGORIES",
+    "IntegrationError",
+    "TransientError",
+    "RateLimitedError",
+    "TimeoutError_",
+    "PermanentError",
+    "AuthenticationError",
+    "ConfigurationError",
+    "SecurityViolation",
+    "MalformedRecordError",
+    "SyncError",
+    "classify_exception",
+]

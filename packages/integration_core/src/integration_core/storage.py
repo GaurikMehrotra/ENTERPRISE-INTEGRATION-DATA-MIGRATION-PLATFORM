@@ -74,3 +74,8 @@ class LocalObjectStore:
         p = self._path(tenant_id, key)
         if p.exists():
             p.unlink()
+
+__all__ = [
+    "ObjectStore",
+    "LocalObjectStore",
+]

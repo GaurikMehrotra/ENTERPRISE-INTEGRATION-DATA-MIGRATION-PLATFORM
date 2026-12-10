@@ -51,3 +51,12 @@ def tenant_scope(ctx: TenantContext) -> Iterator[TenantContext]:
     finally:
         _tenant.reset(t1)
         _correlation_id.reset(t2)
+
+__all__ = [
+    "TenantContext",
+    "new_correlation_id",
+    "get_correlation_id",
+    "set_correlation_id",
+    "get_tenant_context",
+    "tenant_scope",
+]

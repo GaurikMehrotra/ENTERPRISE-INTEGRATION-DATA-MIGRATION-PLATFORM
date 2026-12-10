@@ -85,3 +85,11 @@ def flatten_paths(data: Any, prefix: str = "", max_depth: int = 6) -> dict[str, 
             else:
                 out[p] = v
     return out
+
+__all__ = [
+    "MISSING",
+    "parse_path",
+    "get_path",
+    "set_path",
+    "flatten_paths",
+]

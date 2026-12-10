@@ -49,3 +49,12 @@ class RoleMatrixAuthorizer:
                 if allowed == "*" or allowed == action or (allowed.endswith(".*") and action.startswith(allowed[:-1])):
                     return True
         return False
+
+__all__ = [
+    "Principal",
+    "ResourceRef",
+    "AccessDenied",
+    "Authorizer",
+    "require",
+    "RoleMatrixAuthorizer",
+]
