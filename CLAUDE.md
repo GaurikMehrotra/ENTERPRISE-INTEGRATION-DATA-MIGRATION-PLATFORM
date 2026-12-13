@@ -5,7 +5,7 @@ Enterprise Integration & Data Migration Platform (**Project 1**). It provides th
 
 ## Repository structure
 ```
-packages/integration_core/      Reusable, framework-free package (own pyproject, v0.1.0). THE shared core.
+packages/integration_core/      Reusable, framework-free package (own pyproject, v0.1.1). THE shared core.
   src/integration_core/         connectors/ security/ mapping/ validation/ sync/ observability/ + canonical, context,
                                 authz, webhooks, storage, errors, paths
   examples/standalone_pipeline.py   runnable end-to-end example without any framework/DB
@@ -17,6 +17,7 @@ backend/                        Project 1 app: FastAPI control plane + worker (c
   eip/models.py, alembic/       SQLAlchemy models; migrations 0001 schema, 0002 RLS/grants/immutability triggers
   eip/worker.py                 background worker (python -m eip.worker)
   demo_systems/app.py           DEMO-only simulated CRM + OAuth2 legacy API (port 8100)
+packages/integration_core/tests/ core unit tests · backend/tests/ API integration tests · frontend/tests/ UI smoke test
 frontend/                       Next.js 16 + React 19 + Tailwind v4 operator UI (app/(app)/* screens, components/ui)
 sample_data/                    messy CSV + legacy SQLite (DEMO data)
 docs/architecture/              shared-core docs (below)
@@ -48,6 +49,8 @@ make help                                   # all targets
 make infra && make migrate                  # Postgres 16 + Redis (docker compose), apply migrations
 make demo-systems / make api / make worker / make web    # ports 8100 / 8000 / (worker) / 3000
 python packages/integration_core/examples/standalone_pipeline.py
+make test-core                              # core unit tests (no services); must pass after any core change
+make test-api / make test-ui                # API integration + Playwright UI tests (need the running stack)
 python scripts/check_reuse_guide.py         # must pass after any core change
 cd frontend && npx tsc --noEmit && npm run build
 ```

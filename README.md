@@ -5,7 +5,7 @@ APIs into modern applications. The data is validated, transformed, deduplicated,
 conflict-aware and reconciled along the way.
 
 It has two parts:
-- **`packages/integration_core/`**, the reusable integration package (`integration-core` 0.1.0). It is
+- **`packages/integration_core/`**, the reusable integration package (`integration-core` 0.1.1). It is
   framework-free and independently installable, and it is the foundation for Project 2. See `CLAUDE.md` and
   `docs/architecture/`.
 - **The platform app**:
@@ -169,6 +169,21 @@ Metrics:
 | 14 | Local dev tooling (compose, env, Makefile), demo polish | Done |
 | 15 | Documentation, reuse guides, release | Done |
 
+## Testing
+
+Three suites, from fastest to most complete:
+
+| Suite | Command | Needs | Covers |
+|---|---|---|---|
+| Core unit tests | `make test-core` | nothing | `integration-core`: mapping, validation, security/SSRF, auth (OAuth2 refresh/rotation), webhooks, authz, storage isolation, retry/backoff/Retry-After, idempotency, conflicts, reconciliation, record pipeline, CSV/SQLite/REST connectors |
+| API integration tests | `make test-api` | infra, demo-systems, api, worker | auth (password rules, refresh rotation and reuse detection, lockout), RBAC, cross-tenant isolation, secrets never returned, SSRF on connector URLs, error hygiene, signed webhooks (bad/stale/tampered signatures, dedup), full CSV migration (quarantine → DLQ → replay → rerun without duplicates → balanced reconciliation), incremental ERP and REST runs, audit, health and metrics |
+| UI smoke test | `make test-ui` | full stack + `make build-web` and `npx next start -p 3000` in `frontend/` | register, onboard a demo org, every screen renders with no error banner or console error, live mapping preview, run the CSV job from the UI to completion |
+
+`make test` runs all three and `scripts/check_reuse_guide.py`. The API suite skips itself when the API is not
+reachable (`EIP_TEST_API` overrides `http://127.0.0.1:8000`). The UI test needs Playwright with Chromium
+(`npm i -g playwright && npx playwright install chromium`); `EIP_WEB_URL` overrides `http://localhost:3000`.
+The API and UI suites create uniquely named users and organizations, so they can be rerun against the same database.
+
 ## Known limitations and deferred items
 - **Demo chaos settings are global** to the local demo-systems service, not per tenant. They only affect the
   `[DEMO]` CRM.
@@ -181,7 +196,7 @@ Metrics:
 - **OpenTelemetry** is not wired directly. `MetricsHook` and the lifecycle event listeners are the integration
   points.
 - **Outbound event records** are not a separate table. Per-record write results and operational events cover them.
-- **Testing:** there is no dedicated automated test suite, by instruction. Verification was done with end-to-end
-  API smoke runs, a cross-tenant isolation check, a headless UI pass over all screens, the standalone core example,
-  and `scripts/check_reuse_guide.py`.
+- **Testing scope:** the API and UI suites run against a live local stack rather than disposable containers, and
+  there is no CI pipeline (deployment work is out of scope). Conflict resolution is covered by core unit tests, not
+  by an end-to-end API test.
 - **No deployment or cloud infrastructure,** by instruction. `docker-compose.yml` is for local development only.

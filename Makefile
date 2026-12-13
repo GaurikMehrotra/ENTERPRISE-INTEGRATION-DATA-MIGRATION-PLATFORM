@@ -2,14 +2,14 @@
 PY      ?= .venv/bin/python
 RUNENV  := EIP_STORAGE_ROOT=../var/storage EIP_SQLITE_SOURCE_ROOT=../sample_data
 
-.PHONY: help setup infra migrate sample-data demo-systems api worker web build-web core-wheel
+.PHONY: help setup infra migrate sample-data demo-systems api worker web build-web core-wheel test-core test-api test-ui test
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 setup: ## Create venv, install integration-core (editable) + backend, install frontend deps
 	python3.12 -m venv .venv
 	$(PY) -m pip install -U pip
-	$(PY) -m pip install -e packages/integration_core[jsonschema] -e backend
+	$(PY) -m pip install -e "packages/integration_core[jsonschema,test]" -e "backend[test]"
 	cd frontend && npm install
 
 infra: ## Start PostgreSQL 16 and Redis (docker compose)
@@ -38,3 +38,15 @@ build-web: ## Production build of the web app
 
 core-wheel: ## Build the integration-core wheel into dist/
 	$(PY) -m pip wheel --no-deps -w dist packages/integration_core
+
+test-core: ## Unit tests for integration-core (no services needed)
+	$(PY) -m pytest packages/integration_core/tests -q
+
+test-api: ## API integration tests (needs infra + demo-systems + api + worker running)
+	$(PY) -m pytest backend/tests -q
+
+test-ui: ## Browser smoke test with Playwright (needs the full stack + built web app on :3000)
+	node frontend/tests/ui-smoke.cjs
+
+test: test-core test-api test-ui ## Run every test suite
+	$(PY) scripts/check_reuse_guide.py

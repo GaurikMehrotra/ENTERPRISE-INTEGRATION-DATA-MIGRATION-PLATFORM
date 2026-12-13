@@ -71,6 +71,15 @@ def validate_url(url: str, policy: UrlPolicy) -> tuple[str, int]:
     port = parts.port or (443 if scheme == "https" else 80)
     if policy.allowed_ports is not None and port not in policy.allowed_ports:
         raise SecurityViolation(f"Port {port} is not allowed")
+    # Literal addresses and localhost need no DNS to judge, so refuse them up front (for example when a
+    # connector is saved). Hostnames are still resolved and checked at connect time.
+    literal = "127.0.0.1" if host == "localhost" or host.endswith(".localhost") else host
+    try:
+        ipaddress.ip_address(literal)
+    except ValueError:
+        pass
+    else:
+        check_addresses(host, port, [literal], policy)
     return host, port
 
 

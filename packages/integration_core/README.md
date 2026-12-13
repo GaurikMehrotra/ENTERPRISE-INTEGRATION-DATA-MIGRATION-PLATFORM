@@ -3,7 +3,7 @@
 Framework-independent integration primitives shared by the **Enterprise Integration & Data Migration Platform**
 (Project 1) and future consumers such as an AI accounts-payable application (Project 2).
 
-- **Version:** `0.1.0` (`integration_core.__version__`) · **Public API version:** `1` (`integration_core.API_VERSION`)
+- **Version:** `0.1.1` (`integration_core.__version__`) · **Public API version:** `1` (`integration_core.API_VERSION`)
 - **Python:** 3.12+ · **Runtime deps:** `pydantic>=2`, `httpx`, `cryptography` · **Optional extra:** `jsonschema`
 - **No dependency on** FastAPI, SQLAlchemy, Celery, Redis, PostgreSQL or any Project 1 application module.
 
@@ -37,6 +37,34 @@ pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise
 
 Local development of the monorepo installs it editable: `pip install -e "packages/integration_core[jsonschema]"`.
 See `docs/architecture/PROJECT2_REUSE_GUIDE.md` and `COMPATIBILITY_POLICY.md`.
+
+## Tests
+
+```bash
+pip install -e "packages/integration_core[test]"
+python -m pytest packages/integration_core/tests -q      # or: make test-core
+```
+
+The unit suite needs no services. It covers mapping and transforms, validation, security (encryption, redaction,
+SSRF and redirect rules, auth providers including OAuth2 refresh), webhooks, authorization, storage isolation,
+retry and rate limiting, idempotency, conflicts, reconciliation, the record pipeline, and the built-in connectors
+(HTTP mocked with `httpx.MockTransport`).
+
+## Release notes
+
+### 0.1.1
+Patch release: bug and security fixes found by the new automated test suite. No public API changes; `API_VERSION`
+stays `"1"`.
+- **Security:** `validate_url` now also refuses literal private, loopback, link-local and metadata IP addresses and
+  `localhost` statically, honouring the exact `host:port` dev allow-list. These destinations were already blocked
+  at connect time by the guarded transport, so the effective policy is unchanged; they are now refused earlier
+  (for example when a connector is saved) and also when a custom `http_client_factory` is used.
+- **Fix:** `RestSourceConnector.fetch` raises `PermanentError` when a server returns the same page twice (it
+  ignores the paging parameters) instead of reading forever.
+- **Fix:** `chunked` / `achunked` raise `ValueError` for `size < 1` instead of silently yielding one-item batches.
+
+### 0.1.0
+First release.
 
 ## Quick start
 

@@ -105,6 +105,8 @@ class CursorStore(Protocol):
 
 # ---------------------------------------------------------------- batching
 def chunked(items: Iterable[T], size: int) -> Iterator[list[T]]:
+    if size < 1:
+        raise ValueError("chunk size must be >= 1")
     buf: list[T] = []
     for it in items:
         buf.append(it)
@@ -116,6 +118,8 @@ def chunked(items: Iterable[T], size: int) -> Iterator[list[T]]:
 
 
 async def achunked(items: AsyncIterator[T], size: int) -> AsyncIterator[list[T]]:
+    if size < 1:
+        raise ValueError("chunk size must be >= 1")
     buf: list[T] = []
     async for it in items:
         buf.append(it)

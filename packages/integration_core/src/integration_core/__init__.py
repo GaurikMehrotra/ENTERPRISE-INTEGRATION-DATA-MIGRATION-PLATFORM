@@ -48,7 +48,7 @@ from .validation import FieldSpec, Rule, RuleValidator, ValidationIssue, Validat
 try:
     __version__ = _version("integration-core")
 except PackageNotFoundError:  # pragma: no cover - running from a source checkout
-    __version__ = "0.1.0"
+    __version__ = "0.1.1"
 
 API_VERSION = "1"
 

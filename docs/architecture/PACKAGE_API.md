@@ -1,6 +1,6 @@
 # integration-core: Public Package API
 
-Package `integration-core` **0.1.0**, public API version **`1`** (`integration_core.API_VERSION`).
+Package `integration-core` **0.1.1**, public API version **`1`** (`integration_core.API_VERSION`).
 
 ## What counts as public
 
@@ -174,7 +174,7 @@ To list them with their argument schemas: `default_registry.list()` / `op.descri
 | `ValidationIssue` | class | Field-level problem: `path`, `code`, `message`, `category`, redacted `value_preview`, `validator` (provenance). |
 | `ValidationResult` | class | `valid`, `issues`, `validators` (provenance), optional `normalized` payload. |
 | `WriteResult` | class | Outcome of a target write: `key`, `operation` (created/updated/unchanged), `target_id`, `status_code`, `replayed`. |
-| `__version__` | constant | `'0.1.0'` |
+| `__version__` | constant | `'0.1.1'` |
 | `classify_exception` | function | Convert any exception into an IntegrationError without leaking internals. |
 | `content_hash` | function | SHA-256 of the canonical JSON form of a value (stable across key order). |
 | `default_connector_registry` | constant | `<integration_core.connectors.registry.ConnectorRegistry object at 0x7f` |
@@ -275,7 +275,7 @@ To list them with their argument schemas: `default_registry.list()` / `op.descri
 | `redact` | function | Return a deep copy of `value` with sensitive keys masked and inline secrets scrubbed. |
 | `redact_text` | function | Scrub inline secrets (bearer tokens, key=value secrets) from free text. |
 | `resolve_and_check` | function | Resolve a hostname and verify every address against the `UrlPolicy`. |
-| `validate_url` | function | Static checks (scheme, userinfo, host, port). Returns (host, port). |
+| `validate_url` | function | Static checks (scheme, userinfo, host, port, and literal IP / `localhost` addresses against the private-address rules). Returns (host, port). |
 
 ### `integration_core.mapping`
 
@@ -340,7 +340,7 @@ To list them with their argument schemas: `default_registry.list()` / `op.descri
 | `TimeoutPolicy` | class | `connect`, `read`, `total` seconds. |
 | `TokenBucket` | class | Client-side limiter to stay under a known external quota (per connector instance). |
 | `achunked` | function | Async version of `chunked` for async iterables. |
-| `chunked` | function | Split an iterable into lists of at most `size` items. |
+| `chunked` | function | Split an iterable into lists of at most `size` items (`size` must be >= 1, else `ValueError`). |
 | `classify_outcome_destination` | function | Map an `ErrorCategory` to its destination: `quarantine`, `dead_letter`, `conflict` or `skip`. |
 | `detect_conflicts` | function | Three-way comparison (baseline, source, target) returning `FieldConflict`s. |
 | `make_idempotency_key` | function | Stable key for one *write intent*. |
@@ -444,7 +444,7 @@ To list them with their argument schemas: `default_registry.list()` / `op.descri
 | Name | Kind | Summary |
 |---|---|---|
 | `MISSING` | constant | `<object object at 0x7f8022d20db0>` |
-| `parse_path` | function | Parse a safe dotted path (`a.b[0].c`) into tokens; rejects dunder/attribute access. |
+| `parse_path` | function | Parse a dotted path (`a.b[0].c`) with a strict grammar; only dict keys and list indexes are ever traversed (no attribute access). |
 | `get_path` | function | Read a dotted path from nested dicts/lists (returns `MISSING` if absent). |
 | `set_path` | function | Write a dotted path into nested dicts, creating containers. |
 | `flatten_paths` | function | Return leaf paths -> values; used to discover source fields from sample records. |

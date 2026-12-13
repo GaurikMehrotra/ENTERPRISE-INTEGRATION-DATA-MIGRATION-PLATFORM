@@ -118,9 +118,14 @@ class RestSourceConnector(HttpConnectorMixin, SourceConnector):
         params: dict[str, Any] | None = pg.first(page_cursor, size)
         if e.incremental_param and hw:
             params[e.incremental_param] = hw
+        prev_body: bytes | None = None
         while params is not None:
             resp = await self.request("GET", e.path, params=params)
             assert resp is not None
+            if prev_body is not None and resp.content == prev_body:
+                # A server that ignores the paging parameters would otherwise be read forever.
+                raise PermanentError("Source returned the same page twice; check the pagination settings")
+            prev_body = resp.content
             try:
                 body = resp.json()
             except ValueError:
