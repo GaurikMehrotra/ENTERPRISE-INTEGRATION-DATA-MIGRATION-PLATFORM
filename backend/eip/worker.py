@@ -66,7 +66,10 @@ async def main() -> None:
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except NotImplementedError:   # Windows event loops do not support signal handlers
+            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
     running: set[asyncio.Task] = set()
     log.info("worker started", extra={"fields": {"worker": worker_id, "concurrency": s.worker_concurrency}})
     while not stop.is_set():

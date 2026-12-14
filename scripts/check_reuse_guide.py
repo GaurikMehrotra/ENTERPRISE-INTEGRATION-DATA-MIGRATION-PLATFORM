@@ -10,7 +10,7 @@ import sys
 import traceback
 
 GUIDE = pathlib.Path(__file__).resolve().parents[1] / "docs/architecture/PROJECT2_REUSE_GUIDE.md"
-blocks = re.findall(r"```python\n(.*?)```", GUIDE.read_text(), flags=re.S)
+blocks = re.findall(r"```python\n(.*?)```", GUIDE.read_text(encoding="utf-8"), flags=re.S)
 ns: dict = {"__name__": "__guide__"}
 failed = 0
 for i, code in enumerate(blocks, 1):
