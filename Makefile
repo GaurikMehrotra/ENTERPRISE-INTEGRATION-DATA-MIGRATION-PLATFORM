@@ -2,7 +2,7 @@
 PY      ?= .venv/bin/python
 RUNENV  := EIP_STORAGE_ROOT=../var/storage EIP_SQLITE_SOURCE_ROOT=../sample_data
 
-.PHONY: help setup infra migrate sample-data demo-systems api worker web build-web core-wheel test-core test-api test-ui test
+.PHONY: help setup infra migrate sample-data demo-systems api worker web build-web core-wheel test-core test-api test-ui-deps test-ui test
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
@@ -44,6 +44,9 @@ test-core: ## Unit tests for integration-core (no services needed)
 
 test-api: ## API integration tests (needs infra + demo-systems + api + worker running)
 	$(PY) -m pytest backend/tests -q
+
+test-ui-deps: ## One-time: install Playwright + Chromium for the UI test (not saved to package.json)
+	cd frontend && npm install --no-save playwright && npx playwright install chromium
 
 test-ui: ## Browser smoke test with Playwright (needs the full stack + built web app on :3000)
 	node frontend/tests/ui-smoke.cjs

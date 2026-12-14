@@ -181,7 +181,7 @@ Three suites, from fastest to most complete:
 
 `make test` runs all three and `scripts/check_reuse_guide.py`. The API suite skips itself when the API is not
 reachable (`EIP_TEST_API` overrides `http://127.0.0.1:8000`). The UI test needs Playwright with Chromium
-(`npm i -g playwright && npx playwright install chromium`); `EIP_WEB_URL` overrides `http://localhost:3000`.
+(install once with `make test-ui-deps`, which runs `npm install --no-save playwright` and `npx playwright install chromium` in `frontend/`); `EIP_WEB_URL` overrides `http://localhost:3000`.
 The API and UI suites create uniquely named users and organizations, so they can be rerun against the same database.
 
 ## Known limitations and deferred items
