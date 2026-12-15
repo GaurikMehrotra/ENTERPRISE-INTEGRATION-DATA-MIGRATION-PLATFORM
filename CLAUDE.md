@@ -51,6 +51,7 @@ make demo-systems / make api / make worker / make web    # ports 8100 / 8000 / (
 python packages/integration_core/examples/standalone_pipeline.py
 make test-core                              # core unit tests (no services); must pass after any core change
 make test-api / make test-ui                # API integration + Playwright UI tests (need the running stack)
+powershell -ExecutionPolicy Bypass -File scripts/test-all.ps1   # everything, start to finish, one command
 python scripts/check_reuse_guide.py         # must pass after any core change
 cd frontend && npx tsc --noEmit && npm run build
 ```

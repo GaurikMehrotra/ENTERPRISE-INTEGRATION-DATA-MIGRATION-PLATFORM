@@ -179,6 +179,16 @@ Three suites, from fastest to most complete:
 | API integration tests | `make test-api` | infra, demo-systems, api, worker | auth (password rules, refresh rotation and reuse detection, lockout), RBAC, cross-tenant isolation, secrets never returned, SSRF on connector URLs, error hygiene, signed webhooks (bad/stale/tampered signatures, dedup), full CSV migration (quarantine → DLQ → replay → rerun without duplicates → balanced reconciliation), incremental ERP and REST runs, audit, health and metrics |
 | UI smoke test | `make test-ui` | full stack + `make build-web` and `npx next start -p 3000` in `frontend/` | register, onboard a demo org, every screen renders with no error banner or console error, live mapping preview, run the CSV job from the UI to completion |
 
+**One command for everything** (Windows PowerShell 5.1+, or PowerShell 7 on any OS), run from the repository root
+with Docker running:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1
+```
+It checks prerequisites, installs dependencies, runs the core tests with coverage, the reuse-guide examples, the
+standalone example, the frontend type check and build, starts PostgreSQL/Redis (docker compose), the demo systems,
+API, worker and web app, runs the API and browser tests, stops everything and prints a PASS/FAIL summary
+(logs in `var/test-logs/`). Options: `-KeepRunning`, `-SkipInfra`, `-SkipPlaywrightInstall`.
+
 `make test` runs all three and `scripts/check_reuse_guide.py`. The API suite skips itself when the API is not
 reachable (`EIP_TEST_API` overrides `http://127.0.0.1:8000`). The UI test needs Playwright with Chromium
 (install once with `make test-ui-deps`, which runs `npm install --no-save playwright` and `npx playwright install chromium` in `frontend/`); `EIP_WEB_URL` overrides `http://localhost:3000`.
