@@ -187,7 +187,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1
 It checks prerequisites, installs dependencies, runs the core tests with coverage, the reuse-guide examples, the
 standalone example, the frontend type check and build, starts PostgreSQL/Redis (docker compose), the demo systems,
 API, worker and web app, runs the API and browser tests, stops everything and prints a PASS/FAIL summary
-(logs in `var/test-logs/`). Options: `-KeepRunning`, `-SkipInfra`, `-SkipPlaywrightInstall`.
+(logs in `var/test-logs/`). If another program already uses 5432/6379, it runs this project's PostgreSQL/Redis
+containers on 55432/56379 instead (`EIP_PG_PORT`/`EIP_REDIS_PORT` in `docker-compose.yml`). Options: `-KeepRunning`, `-SkipInfra`, `-SkipPlaywrightInstall`.
 
 `make test` runs all three and `scripts/check_reuse_guide.py`. The API suite skips itself when the API is not
 reachable (`EIP_TEST_API` overrides `http://127.0.0.1:8000`). The UI test needs Playwright with Chromium

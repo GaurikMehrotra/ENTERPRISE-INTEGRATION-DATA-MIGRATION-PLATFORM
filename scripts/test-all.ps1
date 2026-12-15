@@ -108,6 +108,31 @@ function Start-Service2([string]$name, [string]$exe, [string[]]$arguments, [stri
     return $proc
 }
 
+# Best effort: names the program listening on a port (Windows only; elsewhere returns "unknown").
+function Get-PortOwner([int]$port) {
+    try {
+        $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop | Select-Object -First 1
+        $proc = Get-Process -Id $conn.OwningProcess -ErrorAction Stop
+        $name = "$($proc.ProcessName) (pid $($proc.Id))"
+        if ($proc.ProcessName -match "docker|wslrelay|vpnkit") {
+            $c = @(& docker ps --filter "publish=$port" --format "{{.Names}} [{{.Image}}]" 2>$null)
+            if ($c.Count -gt 0) { $name += " - Docker container: $($c -join ', ')" }
+        }
+        return $name
+    } catch { return "unknown program" }
+}
+
+function Select-FreePort([int[]]$candidates, [string]$what) {
+    foreach ($p in $candidates) {
+        if (-not (Test-Port $p)) {
+            if ($p -ne $candidates[0]) { Write-Host "  $what will use port $p instead of $($candidates[0])" -ForegroundColor Yellow }
+            return $p
+        }
+        Write-Host "  port $p is used by: $(Get-PortOwner $p)" -ForegroundColor Yellow
+    }
+    return 0
+}
+
 function Show-LogTail([string]$name) {
     foreach ($f in @("$name.log", "$name.err.log")) {
         $path = Join-Path $LogDir $f
@@ -181,23 +206,39 @@ try {
     }
     $busy = @()
     $ports = @(8000, 8100, 3000)
+    foreach ($port in $ports) { if (Test-Port $port) { $busy += $port } }
+    foreach ($port in $busy) { Write-Host "  port $port is used by: $(Get-PortOwner $port)" -ForegroundColor Yellow }
+    Add-Result "Ports free ($($ports -join ', '))" ($busy.Count -eq 0) "(in use: $($busy -join ', ') - close the terminals or programs still running the API, demo systems or web app, then rerun)"
+    if ($busy.Count -gt 0) { throw "ports in use" }
+
     if (-not $SkipInfra) {
-        # This project's own PostgreSQL/Redis containers (e.g. from an earlier "docker compose up -d") are fine:
-        # reuse them and leave them running at the end. Only something else on 5432/6379 is a problem.
+        # Database and Redis: reuse this project's own running containers; if another program already holds
+        # 5432/6379, run this project's containers on spare host ports instead of touching that program.
         $running = @()
         try { $running = @(& docker compose ps --status running --services 2>$null) } catch { }
-        if ($running -contains "postgres") { $InfraWasRunning = $true; Write-Host "  reusing this project's running PostgreSQL container" }
-        else { $ports += 5432 }
-        if ($running -contains "redis") { Write-Host "  reusing this project's running Redis container" }
-        else { $ports += 6379 }
+        $InfraWasRunning = ($running -contains "postgres") -and ($running -contains "redis")
+        if ($InfraWasRunning) {
+            $pgPort = 5432; $redisPort = 6379
+            try {
+                $pg = (& docker compose port postgres 5432 2>$null | Select-Object -First 1)
+                $rd = (& docker compose port redis 6379 2>$null | Select-Object -First 1)
+                if ($pg) { $pgPort = [int]($pg.ToString().Split(":")[-1]) }
+                if ($rd) { $redisPort = [int]($rd.ToString().Split(":")[-1]) }
+            } catch { }
+            Write-Host "  reusing this project's running PostgreSQL (:$pgPort) and Redis (:$redisPort) containers"
+        } else {
+            $pgPort = Select-FreePort @(5432, 55432, 55433) "PostgreSQL"
+            $redisPort = Select-FreePort @(6379, 56379, 56380) "Redis"
+        }
+        $portsOk = ($pgPort -gt 0) -and ($redisPort -gt 0)
+        Add-Result "Database/Redis ports (PostgreSQL :$pgPort, Redis :$redisPort)" $portsOk "(no free port found; see the lines above for which programs hold them)"
+        if (-not $portsOk) { throw "no free database ports" }
+        $env:EIP_PG_PORT = "$pgPort"
+        $env:EIP_REDIS_PORT = "$redisPort"
+        $env:EIP_DATABASE_URL = "postgresql+asyncpg://eip_app:eip_app_dev@localhost:$pgPort/eip"
+        $env:EIP_MIGRATION_DATABASE_URL = "postgresql+psycopg2://eip:eip_dev@localhost:$pgPort/eip"
+        $env:EIP_REDIS_URL = "redis://localhost:$redisPort/0"
     }
-    foreach ($port in $ports) { if (Test-Port $port) { $busy += $port } }
-    $hint = "(in use: $($busy -join ', ') - another program is using these ports; see README 'Testing' or stop it and rerun)"
-    if ($busy -contains 5432) { $hint += " 5432 is usually a PostgreSQL installed on Windows: stop the 'postgresql' service in services.msc." }
-    if ($busy -contains 6379) { $hint += " 6379 is usually another Redis (or another project's Docker container: see 'docker ps')." }
-    if ($busy -contains 8000 -or $busy -contains 8100 -or $busy -contains 3000) { $hint += " 8000/8100/3000: close terminals still running the API, demo systems or web app." }
-    Add-Result "Ports free ($($ports -join ', '))" ($busy.Count -eq 0) $hint
-    if ($busy.Count -gt 0) { throw "ports in use" }
 
     # ---------------------------------------------------------------- 2. install
     Write-Title "2. Install dependencies"

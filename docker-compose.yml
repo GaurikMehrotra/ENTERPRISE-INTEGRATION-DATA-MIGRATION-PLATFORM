@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: eip            # schema owner, used only by Alembic migrations
       POSTGRES_PASSWORD: eip_dev
       POSTGRES_DB: eip
-    ports: ["5432:5432"]
+    ports: ["${EIP_PG_PORT:-5432}:5432"]      # host port overridable, e.g. when 5432 is taken
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-app-role.sql:ro
@@ -17,7 +17,7 @@ services:
       retries: 10
   redis:
     image: redis:7
-    ports: ["6379:6379"]
+    ports: ["${EIP_REDIS_PORT:-6379}:6379"]
     command: ["redis-server", "--save", "", "--appendonly", "no"]
 volumes:
   pgdata:
