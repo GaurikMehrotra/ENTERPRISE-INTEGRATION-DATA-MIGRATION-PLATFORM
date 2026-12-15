@@ -145,12 +145,15 @@ def phase_throttle(owner: httpx.Client) -> None:
                 except httpx.HTTPError:
                     code = 0
                 codes[code] = codes.get(code, 0) + 1
-            for _ in range(8):
+            # Fixed 60 s windows: a burst can straddle a boundary, so keep going until throttled (max 3000).
+            for _ in range(30):
                 await asyncio.gather(*(one() for _ in range(100)))
+                if codes.get(429, 0) > 0 and sum(codes.values()) >= 800:
+                    break
 
     asyncio.run(burst())
     errors = sum(n for code, n in codes.items() if code == 0 or code >= 500)
-    report.append(f"| Burst (800 requests, 100 concurrent) | codes {dict(sorted(codes.items()))} | |")
+    report.append(f"| Burst ({sum(codes.values())} requests, 100 concurrent) | codes {dict(sorted(codes.items()))} | |")
     check("Burst: requests above the limit get 429", codes.get(429, 0) > 0, f"{codes}")
     check("Burst: no server errors under overload", errors == 0, f"{errors} errors")
     time.sleep(61)   # let the per-user and per-address windows reset
@@ -190,7 +193,13 @@ def phase_bulk(owner: httpx.Client, rows: int) -> None:
                   f"created {s.get('created')}, quarantined {s.get('quarantined')}, dead-lettered {s.get('dead_lettered')} |")
     check("Bulk: job completed", job["status"] == "completed", f"status {job['status']}")
     check("Bulk: every row created", s.get("created") == rows, f"created {s.get('created')} of {rows}")
-    rec = owner.get("/reconciliation", params={"job_id": job["id"]}).json()["items"]
+    # The report is written just after the job turns final; give slow machines time to finish it.
+    rec: list = []
+    for _ in range(180):
+        rec = owner.get("/reconciliation", params={"job_id": job["id"]}).json()["items"]
+        if rec:
+            break
+        time.sleep(1)
     check("Bulk: reconciliation balanced", bool(rec) and rec[0]["balanced"] is True,
           str(rec[0]["summary"]) if rec else "no report")
 

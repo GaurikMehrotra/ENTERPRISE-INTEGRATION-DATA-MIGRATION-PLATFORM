@@ -335,6 +335,9 @@ try {
         $webUp = Wait-Http "http://localhost:3000/login" 90
         Add-Result "Web app up (:3000)" $webUp
         if ($webUp) {
+            # The API security tests end by exhausting the per-address sign-up/login limit (60 s window).
+            Write-Host "  waiting 65 s for the API rate-limit window to reset..."
+            Start-Sleep -Seconds 65
             Add-Result "Browser UI test" (Invoke-Native "node" @("frontend/tests/ui-smoke.cjs"))
         } else {
             Show-LogTail "web"
