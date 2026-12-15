@@ -50,6 +50,7 @@ $env:EIP_SQLITE_SOURCE_ROOT = "../sample_data"
 $Results = New-Object System.Collections.ArrayList
 $Started = New-Object System.Collections.ArrayList
 $InfraStarted = $false
+$InfraWasRunning = $false
 
 function Write-Title([string]$text) { Write-Host ""; Write-Host "=== $text ===" -ForegroundColor Cyan }
 
@@ -180,9 +181,22 @@ try {
     }
     $busy = @()
     $ports = @(8000, 8100, 3000)
-    if (-not $SkipInfra) { $ports += @(5432, 6379) }
+    if (-not $SkipInfra) {
+        # This project's own PostgreSQL/Redis containers (e.g. from an earlier "docker compose up -d") are fine:
+        # reuse them and leave them running at the end. Only something else on 5432/6379 is a problem.
+        $running = @()
+        try { $running = @(& docker compose ps --status running --services 2>$null) } catch { }
+        if ($running -contains "postgres") { $InfraWasRunning = $true; Write-Host "  reusing this project's running PostgreSQL container" }
+        else { $ports += 5432 }
+        if ($running -contains "redis") { Write-Host "  reusing this project's running Redis container" }
+        else { $ports += 6379 }
+    }
     foreach ($port in $ports) { if (Test-Port $port) { $busy += $port } }
-    Add-Result "Ports free ($($ports -join ', '))" ($busy.Count -eq 0) "(in use: $($busy -join ', ') - stop whatever runs there, e.g. an old API or a local Postgres)"
+    $hint = "(in use: $($busy -join ', ') - another program is using these ports; see README 'Testing' or stop it and rerun)"
+    if ($busy -contains 5432) { $hint += " 5432 is usually a PostgreSQL installed on Windows: stop the 'postgresql' service in services.msc." }
+    if ($busy -contains 6379) { $hint += " 6379 is usually another Redis (or another project's Docker container: see 'docker ps')." }
+    if ($busy -contains 8000 -or $busy -contains 8100 -or $busy -contains 3000) { $hint += " 8000/8100/3000: close terminals still running the API, demo systems or web app." }
+    Add-Result "Ports free ($($ports -join ', '))" ($busy.Count -eq 0) $hint
     if ($busy.Count -gt 0) { throw "ports in use" }
 
     # ---------------------------------------------------------------- 2. install
@@ -226,7 +240,7 @@ try {
     # ---------------------------------------------------------------- 4. start the stack
     Write-Title "4. Start database, Redis and the application"
     if (-not $SkipInfra) {
-        $InfraStarted = $true
+        $InfraStarted = -not $InfraWasRunning   # only stop the containers at the end if this run started them
         $infraOk = Invoke-Native "docker" @("compose", "up", "-d", "--wait")
         Add-Result "PostgreSQL + Redis started" $infraOk
         if (-not $infraOk) { throw "docker compose failed" }
