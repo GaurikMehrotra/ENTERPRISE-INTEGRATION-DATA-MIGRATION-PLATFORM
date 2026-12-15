@@ -7,11 +7,10 @@ import hashlib
 import hmac
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
 import jwt
-
 from integration_core.security import FernetEncryptionProvider, derive_fernet_key
 
 from .config import get_settings
@@ -23,8 +22,7 @@ MIN_PASSWORD_LENGTH = 10
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
     dk = hashlib.scrypt(password.encode(), salt=salt, n=_SCRYPT_N, r=_SCRYPT_R, p=_SCRYPT_P, dklen=32)
-    return "scrypt${}${}${}${}${}".format(_SCRYPT_N, _SCRYPT_R, _SCRYPT_P, base64.b64encode(salt).decode(),
-                                          base64.b64encode(dk).decode())
+    return f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${base64.b64encode(salt).decode()}${base64.b64encode(dk).decode()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
@@ -63,7 +61,7 @@ def password_problems(password: str) -> list[str]:
 def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
     s = get_settings()
     exp_s = s.access_token_minutes * 60
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     token = jwt.encode({"sub": str(user_id), "iat": now, "exp": now + timedelta(seconds=exp_s), "typ": "access",
                         "jti": uuid.uuid4().hex}, s.jwt_secret.get_secret_value(), algorithm="HS256")
     return token, exp_s

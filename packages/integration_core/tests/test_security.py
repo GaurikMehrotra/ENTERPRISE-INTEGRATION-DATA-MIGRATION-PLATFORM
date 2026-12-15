@@ -1,14 +1,27 @@
 import asyncio
-import json
 
 import httpx
 import pytest
-
 from integration_core import SecurityViolation
 from integration_core.security import (
-    ApiKeyAuth, ApiKeyCredential, BasicAuth, BasicCredential, CredentialRef, FernetEncryptionProvider, OAuth2Auth,
-    OAuth2ClientCredentials, OAuth2RefreshToken, UrlPolicy, build_guarded_client, credential_fingerprint,
-    dump_credential_secret, guarded_request, parse_credential, redact, redact_text, validate_url,
+    ApiKeyAuth,
+    ApiKeyCredential,
+    BasicAuth,
+    BasicCredential,
+    CredentialRef,
+    FernetEncryptionProvider,
+    OAuth2Auth,
+    OAuth2ClientCredentials,
+    OAuth2RefreshToken,
+    UrlPolicy,
+    build_guarded_client,
+    credential_fingerprint,
+    dump_credential_secret,
+    guarded_request,
+    parse_credential,
+    redact,
+    redact_text,
+    validate_url,
 )
 from integration_core.security.url_policy import check_addresses
 

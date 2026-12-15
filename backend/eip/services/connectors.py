@@ -3,23 +3,31 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any, AsyncIterator
-
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
 
 from integration_core import TenantContext
 from integration_core.connectors import (
-    Connector, ConnectorKind, ConnectorRuntime, HealthReport, default_connector_registry,
+    Connector,
+    ConnectorKind,
+    ConnectorRuntime,
+    HealthReport,
+    default_connector_registry,
 )
 from integration_core.errors import ConfigurationError
 from integration_core.observability import LifecycleEvent, LifecycleEventType
 from integration_core.security import (
-    CredentialRef, UrlPolicy, build_auth_provider, build_guarded_client, validate_url,
+    CredentialRef,
+    UrlPolicy,
+    build_auth_provider,
+    build_guarded_client,
+    validate_url,
 )
 from integration_core.storage import LocalObjectStore
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
 from ..config import get_settings
@@ -120,7 +128,7 @@ async def run_health_check(db: AsyncSession, row: m.Connector, actor_id: str | N
     row.health_status = report.status.value
     row.health_message = report.message[:500]
     row.health_latency_ms = report.latency_ms
-    row.last_health_at = datetime.now(timezone.utc)
+    row.last_health_at = datetime.now(UTC)
     for ev in collector.drain(row.org_id, row.id, None):
         db.add(ev)
     db.add(m.OperationalEvent(org_id=row.org_id, connector_id=row.id, kind="health_check",

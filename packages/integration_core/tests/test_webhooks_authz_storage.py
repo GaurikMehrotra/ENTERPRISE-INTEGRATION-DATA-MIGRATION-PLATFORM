@@ -4,10 +4,17 @@ import json
 import time
 
 import pytest
-
-from integration_core import AccessDenied, MalformedRecordError, Principal, ResourceRef, RoleMatrixAuthorizer, SecurityViolation, require
+from integration_core import (
+    AccessDenied,
+    MalformedRecordError,
+    Principal,
+    ResourceRef,
+    RoleMatrixAuthorizer,
+    SecurityViolation,
+    require,
+)
 from integration_core.storage import LocalObjectStore
-from integration_core.webhooks import InMemoryReplayGuard, MAX_BODY_BYTES, parse_event, sign_payload, verify_signature
+from integration_core.webhooks import MAX_BODY_BYTES, InMemoryReplayGuard, parse_event, sign_payload, verify_signature
 
 BODY = json.dumps({"event_id": "e1", "entity": "customers", "occurred_at": "2026-01-01T00:00:00Z",
                    "data": {"id": "1"}}).encode()

@@ -6,9 +6,7 @@ import uuid
 
 import pytest
 from conftest import PASSWORD, new_client, register
-
 from integration_core.webhooks import sign_payload
-
 
 # --- auth ----------------------------------------------------------------------------------
 
@@ -29,7 +27,7 @@ def test_requests_without_token_are_rejected():
 
 
 def test_refresh_token_rotation_and_reuse_detection():
-    c, email = register("rotator")
+    c, _ = register("rotator")
     first = c.cookies.get("eip_refresh")
     assert first
     r = c.post("/auth/refresh")
@@ -211,7 +209,6 @@ def test_audit_log_records_actions_and_is_read_only(owner):
 
 def test_health_and_metrics_endpoints():
     import httpx
-
     from conftest import API
     assert httpx.get(f"{API}/healthz").status_code == 200
     assert httpx.get(f"{API}/readyz").json()["status"] == "ready"

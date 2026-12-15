@@ -8,10 +8,11 @@ for its arguments. Consumers add domain operations with :meth:`TransformRegistry
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -79,7 +80,7 @@ class TransformRegistry:
     def list(self) -> list[TransformOp]:
         return sorted(self._ops.values(), key=lambda o: (o.category, o.name))
 
-    def copy(self) -> "TransformRegistry":
+    def copy(self) -> TransformRegistry:
         new = TransformRegistry()
         new._ops = dict(self._ops)
         return new
@@ -317,10 +318,10 @@ class DateTimeArgs(DateArgs):
 def _to_datetime(v: Any, a: DateTimeArgs) -> Any:
     if v is None or v == "":
         return None
-    dt = _parse_dt(v, a.formats + ["%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M", "%m/%d/%Y %H:%M"])
+    dt = _parse_dt(v, [*a.formats, "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M", "%m/%d/%Y %H:%M"])
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).isoformat()
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat()
 
 
 # ---------------------------------------------------------------- misc

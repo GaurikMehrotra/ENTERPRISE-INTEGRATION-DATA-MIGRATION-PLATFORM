@@ -7,10 +7,10 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
-
 from integration_core import IntegrationError, get_correlation_id
 from integration_core.errors import ErrorCategory
+from sqlalchemy.exc import DBAPIError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("eip.errors")
 
@@ -68,6 +68,16 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         return JSONResponse(_body("http_error", str(exc.detail)), status_code=exc.status_code,
                             headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(DBAPIError)
+    async def _db(request: Request, exc: DBAPIError) -> JSONResponse:
+        # SQLSTATE class 22 = "data exception": the database refused a value the client sent (for example a NUL
+        # character, or a number out of range). That is the client's input, not a server fault.
+        code = getattr(exc.orig, "sqlstate", None) or getattr(getattr(exc.orig, "__cause__", None), "sqlstate", None)
+        if isinstance(code, str) and code.startswith("22"):
+            return JSONResponse(_body("invalid_request", "The request contains characters or values that are not allowed"),
+                                status_code=422)
+        return await _unhandled(request, exc)
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:

@@ -6,7 +6,7 @@ import csv
 import io
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Query
@@ -63,7 +63,7 @@ def _csv_cell(v: Any) -> str:
 
 @router.get("/reconciliation/{report_id}/export")
 async def export_report(report_id: uuid.UUID, ctx: Perm("reconciliation.export"),
-                        format: str = Query("csv", pattern="^(csv|json)$")) -> Response:  # noqa: A002
+                        format: str = Query("csv", pattern="^(csv|json)$")) -> Response:
     r = await get_scoped(ctx, m.ReconciliationReport, report_id, "Report")
     # Per-record dispositions for full accounting of every source record.
     rows = (await ctx.db.execute(select(m.RecordResult.external_id, m.RecordResult.source_ref, m.RecordResult.status,
@@ -80,7 +80,7 @@ async def export_report(report_id: uuid.UUID, ctx: Perm("reconciliation.export")
         body = {"report_id": str(r.id), "job_id": str(r.job_id), "generated_at": r.created_at.isoformat(),
                 "summary": r.summary, "discrepancies": r.discrepancies,
                 "records": [dict(zip(["external_id", "source_ref", "status", "error_category", "error_message",
-                                      "target_key"], row)) for row in rows]}
+                                      "target_key"], row, strict=True)) for row in rows]}
         return Response(json.dumps(body, indent=2, default=str), media_type="application/json", headers=headers)
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -121,7 +121,7 @@ async def audit_log(ctx: Perm("audit.read"), p: Pg, action: str | None = Query(N
 @router.get("/ops/overview")
 async def overview(ctx: Perm("ops.read"), days: int = Query(14, ge=1, le=90)) -> dict[str, Any]:
     db, org = ctx.db, ctx.org_id
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(UTC) - timedelta(days=days)
     job_status = dict((await db.execute(select(m.SyncJob.status, func.count()).where(
         m.SyncJob.org_id == org, m.SyncJob.created_at >= since).group_by(m.SyncJob.status))).all())
     rec_status = dict((await db.execute(select(m.RecordResult.status, func.count()).where(
@@ -193,7 +193,7 @@ async def connector_health(ctx: Perm("ops.read")) -> list[dict[str, Any]]:
             {"o": org, "c": c.id})).one()
         rl = (await db.execute(select(func.count()).select_from(m.OperationalEvent).where(
             m.OperationalEvent.connector_id == c.id, m.OperationalEvent.kind == "rate_limited",
-            m.OperationalEvent.created_at >= datetime.now(timezone.utc) - timedelta(days=1)))).scalar_one()
+            m.OperationalEvent.created_at >= datetime.now(UTC) - timedelta(days=1)))).scalar_one()
         out.append({"id": str(c.id), "name": c.name, "type": c.connector_type, "role": c.role, "is_demo": c.is_demo,
                     "is_active": c.is_active, "health_status": c.health_status, "health_message": c.health_message,
                     "latency_ms": c.health_latency_ms,

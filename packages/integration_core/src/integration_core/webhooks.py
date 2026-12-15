@@ -12,7 +12,7 @@ import hashlib
 import hmac
 import json
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field, ValidationError
@@ -73,7 +73,7 @@ def parse_event(body: bytes) -> WebhookEvent:
     except (ValueError, ValidationError):
         raise MalformedRecordError("Webhook body is not a valid event envelope") from None
     if ev.occurred_at.tzinfo is None:
-        ev.occurred_at = ev.occurred_at.replace(tzinfo=timezone.utc)
+        ev.occurred_at = ev.occurred_at.replace(tzinfo=UTC)
     return ev
 
 
@@ -98,10 +98,10 @@ class InMemoryReplayGuard:
 __all__ = [
     "DEFAULT_TOLERANCE_SECONDS",
     "MAX_BODY_BYTES",
-    "sign_payload",
-    "verify_signature",
+    "InMemoryReplayGuard",
+    "ReplayGuard",
     "WebhookEvent",
     "parse_event",
-    "ReplayGuard",
-    "InMemoryReplayGuard",
+    "sign_payload",
+    "verify_signature",
 ]

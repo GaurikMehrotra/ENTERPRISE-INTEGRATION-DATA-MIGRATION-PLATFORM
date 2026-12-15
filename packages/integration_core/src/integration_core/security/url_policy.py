@@ -16,8 +16,9 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import socket
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpcore
@@ -37,7 +38,7 @@ class UrlPolicy:
     max_redirects: int = 3
 
     @classmethod
-    def with_dev_hosts(cls, hosts: Iterable[str], **kw: Any) -> "UrlPolicy":
+    def with_dev_hosts(cls, hosts: Iterable[str], **kw: Any) -> UrlPolicy:
         clean = frozenset(h.strip().lower() for h in hosts if h.strip())
         for h in clean:
             if ":" not in h:
@@ -115,7 +116,7 @@ class GuardedNetworkBackend(httpcore.AsyncNetworkBackend):
         self.policy = policy
         self._inner = httpcore.AnyIOBackend()
 
-    async def connect_tcp(self, host: str, port: int, timeout: float | None = None,
+    async def connect_tcp(self, host: str, port: int, timeout: float | None = None,  # noqa: ASYNC109 - httpcore interface
                           local_address: str | None = None, socket_options: Any = None) -> httpcore.AsyncNetworkStream:
         h = host.lower().rstrip(".")
         addrs = await asyncio.get_running_loop().run_in_executor(None, _resolve, h, port)
@@ -135,7 +136,7 @@ def build_guarded_client(policy: UrlPolicy, *, timeout: float = 15.0, **kwargs: 
     itself and ignores proxy environment variables (proxies must be configured explicitly)."""
     transport = httpx.AsyncHTTPTransport(retries=0)
     # httpx does not expose network_backend publicly; swap the pool for one using our backend.
-    transport._pool = httpcore.AsyncConnectionPool(  # noqa: SLF001
+    transport._pool = httpcore.AsyncConnectionPool(
         ssl_context=httpx.create_ssl_context(), network_backend=GuardedNetworkBackend(policy),
         max_connections=20, max_keepalive_connections=10,
     )

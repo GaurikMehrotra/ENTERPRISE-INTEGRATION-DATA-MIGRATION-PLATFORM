@@ -1,11 +1,22 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-import pytest
-
-from conftest import MemoryStates, MemoryTarget, run
-from integration_core import (ConflictPolicy, EntitySchema, FieldMapping, FieldSpec, MappingSpec, PermanentError,
-                              PipelineConfig, RateLimitedError, RawRecord, RecordProcessor, RetryPolicy, Rule,
-                              TransformStep, TransientError)
+from conftest import MemoryStates, run
+from integration_core import (
+    ConflictPolicy,
+    EntitySchema,
+    FieldMapping,
+    FieldSpec,
+    MappingSpec,
+    PermanentError,
+    PipelineConfig,
+    RateLimitedError,
+    RawRecord,
+    RecordProcessor,
+    RetryPolicy,
+    Rule,
+    TransformStep,
+    TransientError,
+)
 from integration_core.sync import InMemoryIdempotencyStore
 
 SPEC = MappingSpec(source_entity="c", target_entity="c", key_field="id", id_source="id", updated_at_source="ts",
@@ -81,7 +92,7 @@ def test_duplicate_delivery_of_same_event_is_not_written_twice(target, states):
 
 def test_stale_updates_are_skipped(target, states):
     p = make(target, states)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     process(p, states, raw(ts=now))
     assert process(p, states, raw(phone="9", ts=now - timedelta(days=1))).status == "stale"
     assert target.rows["1"]["phone"] == "1"

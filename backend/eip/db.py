@@ -8,8 +8,8 @@ across commits. With no org bound, tenant tables return no rows.
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -31,12 +31,13 @@ def engine() -> AsyncEngine:
 
 def sessionmaker() -> async_sessionmaker[AsyncSession]:
     engine()
-    assert _sessionmaker is not None
+    if _sessionmaker is None:
+        raise RuntimeError("database engine was not initialised")
     return _sessionmaker
 
 
 @event.listens_for(Session, "after_begin")
-def _bind_tenant(session: Session, transaction, connection) -> None:  # noqa: ANN001
+def _bind_tenant(session: Session, transaction, connection) -> None:
     org = session.info.get("org_id")
     connection.execute(text("select set_config('app.current_org', :org, true)"), {"org": str(org) if org else ""})
 

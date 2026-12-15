@@ -1,9 +1,12 @@
 import pytest
-from pydantic import BaseModel, Field
-
 from integration_core import FieldSpec, Rule, RuleValidator
-from integration_core.validation import (CompositeValidator, JsonSchemaValidator, PydanticModelValidator,
-                                         field_specs_to_json_schema)
+from integration_core.validation import (
+    CompositeValidator,
+    JsonSchemaValidator,
+    PydanticModelValidator,
+    field_specs_to_json_schema,
+)
+from pydantic import BaseModel, Field
 
 FIELDS = [
     FieldSpec(name="id", required=True, rules=[Rule(kind="not_blank")]),

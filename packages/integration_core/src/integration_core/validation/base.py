@@ -25,10 +25,10 @@ class ValidationResult(BaseModel):
     normalized: dict[str, Any] | None = None            # coerced payload if validator coerces
 
     @classmethod
-    def ok(cls, validator: str, normalized: dict[str, Any] | None = None) -> "ValidationResult":
+    def ok(cls, validator: str, normalized: dict[str, Any] | None = None) -> ValidationResult:
         return cls(valid=True, validators=[validator], normalized=normalized)
 
-    def merge(self, other: "ValidationResult") -> "ValidationResult":
+    def merge(self, other: ValidationResult) -> ValidationResult:
         return ValidationResult(
             valid=self.valid and other.valid,
             issues=[*self.issues, *other.issues],

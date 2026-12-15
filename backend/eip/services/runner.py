@@ -11,15 +11,12 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from typing import Any, AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from sqlalchemy import delete, select, text, update
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from integration_core import IntegrationError, classify_exception
+from integration_core import classify_exception
 from integration_core.connectors import RawRecord, SourcePage
 from integration_core.connectors.builtin import WebhookSourceConnector
 from integration_core.errors import ErrorCategory
@@ -27,6 +24,9 @@ from integration_core.sync import BatchStats, ConflictPolicy, Cursor, RetryPolic
 from integration_core.sync.pipeline import PipelineConfig, RecordOutcome, RecordProcessor, RecordState
 from integration_core.sync.retry import AttemptRecord
 from integration_core.webhooks import WebhookEvent
+from sqlalchemy import delete, select, text, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
 from ..audit import audit
@@ -72,8 +72,8 @@ class DbIdempotencyStore:
             taken = await db.execute(update(m.IdempotencyRecord)
                                      .where(m.IdempotencyRecord.org_id == self.org_id, m.IdempotencyRecord.key == key,
                                             m.IdempotencyRecord.status == "in_progress",
-                                            m.IdempotencyRecord.updated_at < datetime.now(timezone.utc) - self.STALE_AFTER)
-                                     .values(updated_at=datetime.now(timezone.utc)).returning(m.IdempotencyRecord.id))
+                                            m.IdempotencyRecord.updated_at < datetime.now(UTC) - self.STALE_AFTER)
+                                     .values(updated_at=datetime.now(UTC)).returning(m.IdempotencyRecord.id))
             ok = taken.first() is not None
             await db.commit()
             return ok
@@ -82,7 +82,7 @@ class DbIdempotencyStore:
         async with org_session(self.org_id) as db:
             await db.execute(update(m.IdempotencyRecord).where(m.IdempotencyRecord.org_id == self.org_id,
                                                                m.IdempotencyRecord.key == key)
-                             .values(status="completed", result=result, updated_at=datetime.now(timezone.utc)))
+                             .values(status="completed", result=result, updated_at=datetime.now(UTC)))
             await db.commit()
 
     async def release(self, key: str) -> None:
@@ -195,13 +195,13 @@ async def run_job(task: dict[str, Any]) -> TaskResult:
             return TaskResult(retry_in=5)   # stays queued; concurrency limit reached
         job.status = "running"
         job.attempts += 1
-        job.started_at = job.started_at or datetime.now(timezone.utc)
+        job.started_at = job.started_at or datetime.now(UTC)
         job.next_retry_at = None
         await db.commit()
 
     try:
         return await _execute(org_id, job_id, task)
-    except Exception as exc:  # noqa: BLE001 - convert to job state, never crash the worker
+    except Exception as exc:
         err = classify_exception(exc)
         if err.category == ErrorCategory.INTERNAL:
             log.exception("job crashed", extra={"fields": {"job_id": str(job_id)}})
@@ -210,7 +210,7 @@ async def run_job(task: dict[str, Any]) -> TaskResult:
             if err.is_transient and job.attempts < job.max_attempts:
                 delay = RetryPolicy(base_delay=5, max_delay=300).backoff(job.attempts)
                 job.status = "retry_waiting"
-                job.next_retry_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
+                job.next_retry_at = datetime.now(UTC) + timedelta(seconds=delay)
                 job.error_summary = f"{err.safe_message} (attempt {job.attempts}/{job.max_attempts}; retrying)"
                 await db.commit()
                 return TaskResult(retry_in=delay)
@@ -305,7 +305,7 @@ async def _execute(org_id: uuid.UUID, job_id: uuid.UUID, task: dict[str, Any]) -
                              .on_conflict_do_update(index_elements=["mapping_id"],
                                                     set_={"cursor": last_cursor.model_dump(mode="json"),
                                                           "last_job_id": job.id,
-                                                          "updated_at": datetime.now(timezone.utc)}))
+                                                          "updated_at": datetime.now(UTC)}))
         await _finish(db, job, "partially_completed" if problems else "completed",
                       f"{problems} record(s) need attention" if problems else None)
     # Reconciliation runs after the job is final (best effort; can be regenerated from the UI).
@@ -315,7 +315,7 @@ async def _execute(org_id: uuid.UUID, job_id: uuid.UUID, task: dict[str, Any]) -
         async with org_session(org_id) as db:
             await generate_report(db, job_id, actor_id=None)
             await db.commit()
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("reconciliation failed", exc_info=True, extra={"fields": {"job_id": str(job_id)}})
     return TaskResult()
 
@@ -331,9 +331,9 @@ async def _persist_batch(db: AsyncSession, job: m.SyncJob, mapping: m.Mapping, b
                          collector: OpEventCollector, src_row: m.Connector, tgt_row: m.Connector) -> None:
     org_id = job.org_id
     stats = BatchStats()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     origin_updates: list[tuple[uuid.UUID, RecordOutcome]] = []
-    for raw, out, origin in zip(page.records, outcomes, origins):
+    for raw, out, origin in zip(page.records, outcomes, origins, strict=True):
         stats.total += 1
         setattr(stats, STAT_FIELD[out.status], getattr(stats, STAT_FIELD[out.status]) + 1)
         if out.status in SUCCESS:
@@ -384,7 +384,7 @@ async def _persist_batch(db: AsyncSession, job: m.SyncJob, mapping: m.Mapping, b
             origin_updates.append((origin, out))
 
     # Close out the DLQ / quarantine entries that this replay/reprocess job was created for.
-    for origin, out in origin_updates:
+    for origin, _out in origin_updates:
         await db.execute(update(m.DeadLetter).where(m.DeadLetter.record_result_id == origin,
                                                     m.DeadLetter.status == "replaying")
                          .values(status="replayed", resolved_at=now))
@@ -415,7 +415,7 @@ async def _persist_batch(db: AsyncSession, job: m.SyncJob, mapping: m.Mapping, b
 
 async def _finish(db: AsyncSession, job: m.SyncJob, status: str, summary: str | None) -> None:
     job.status = status
-    job.finished_at = datetime.now(timezone.utc)
+    job.finished_at = datetime.now(UTC)
     job.error_summary = summary
     await audit(db, org_id=job.org_id, actor_id=None, actor_type="system", actor_label="worker",
                 action=f"job.{status}", resource_type="sync_job", resource_id=job.id,

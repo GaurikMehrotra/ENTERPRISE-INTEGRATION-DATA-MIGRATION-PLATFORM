@@ -1,0 +1,20 @@
+# Lint configuration for all Python code in the repository (run: ruff check .)
+target-version = "py312"
+line-length = 120
+extend-exclude = ["frontend", "var", "sample_data"]
+
+[lint]
+# pyflakes, pycodestyle, import order, bugbear, blind-except, pyupgrade, async pitfalls, security (bandit rules), ruff-specific
+select = ["F", "E", "W", "I", "B", "BLE", "UP", "ASYNC", "S", "RUF"]
+ignore = [
+  "E501",    # long lines are allowed where they read better; formatting is not enforced
+  "RUF001", "RUF002", "RUF003",  # intentional non-ASCII characters (arrows, dashes) in strings, docstrings and comments
+  "UP046", "UP047",  # PEP 695 generic syntax: style only; TypeVar generics are kept for readability
+]
+
+[lint.per-file-ignores]
+# Tests assert by design and use fixed demo passwords/secrets.
+"**/tests/**" = ["S101", "S104", "S105", "S106", "S108", "S311", "B017"]
+# The reuse-guide checker executes the documented examples on purpose.
+"scripts/check_reuse_guide.py" = ["S102"]
+"packages/integration_core/examples/**" = ["S101"]

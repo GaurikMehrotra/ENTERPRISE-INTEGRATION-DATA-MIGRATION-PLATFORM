@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "ruff>=0.6", "pip-audit>=2.7"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["eip", "demo_systems"]

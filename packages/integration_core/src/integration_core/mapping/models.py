@@ -34,7 +34,7 @@ class FieldMapping(BaseModel):
     description: str = ""
 
     @model_validator(mode="after")
-    def _check(self) -> "FieldMapping":
+    def _check(self) -> FieldMapping:
         if self.source and self.sources:
             raise ValueError("Use either 'source' or 'sources', not both")
         if not self.source and not self.sources and self.default is None:
@@ -58,7 +58,7 @@ class MappingSpec(BaseModel):
         return content_hash(self.model_dump(mode="json"))
 
     @model_validator(mode="after")
-    def _unique_targets(self) -> "MappingSpec":
+    def _unique_targets(self) -> MappingSpec:
         seen: set[str] = set()
         for f in self.fields:
             if f.target in seen:

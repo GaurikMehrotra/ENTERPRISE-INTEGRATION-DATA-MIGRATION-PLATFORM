@@ -6,12 +6,19 @@ import asyncio
 from typing import Any
 
 import pytest
-from pydantic import BaseModel
-
 from integration_core import (
-    Capability, ConnectorKind, ConnectorRuntime, ConnectorSpec, RecordState, TargetConnector, TargetRecord,
-    TenantContext, TransientError, WriteResult,
+    Capability,
+    ConnectorKind,
+    ConnectorRuntime,
+    ConnectorSpec,
+    RecordState,
+    TargetConnector,
+    TargetRecord,
+    TenantContext,
+    TransientError,
+    WriteResult,
 )
+from pydantic import BaseModel
 
 
 def run(coro):
@@ -75,4 +82,4 @@ def states() -> MemoryStates:
     return MemoryStates()
 
 
-__all__ = ["run", "MemoryTarget", "MemoryStates", "TransientError"]
+__all__ = ["MemoryStates", "MemoryTarget", "TransientError", "run"]

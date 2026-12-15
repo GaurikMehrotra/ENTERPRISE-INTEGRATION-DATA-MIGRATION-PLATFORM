@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
+from integration_core.security import (
+    CredentialRef,
+    CredentialSecret,
+    credential_fingerprint,
+    dump_credential_secret,
+    parse_credential,
+)
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from integration_core.security import (
-    CredentialRef, CredentialSecret, credential_fingerprint, dump_credential_secret, parse_credential,
-)
 
 from .. import models as m
 from ..api_errors import bad_request
@@ -61,7 +64,7 @@ async def rotate_credential(db: AsyncSession, cred: m.Credential, data: dict[str
     cred.ciphertext, cred.key_id = _encrypt(cred.org_id, cred.id, secret)
     cred.fingerprint = credential_fingerprint(secret)
     cred.public_metadata = public_metadata(secret)
-    cred.rotated_at = datetime.now(timezone.utc)
+    cred.rotated_at = datetime.now(UTC)
 
 
 def decrypt_credential(cred: m.Credential) -> CredentialSecret:
@@ -78,7 +81,7 @@ async def persist_rotated_secret(ref: CredentialRef | None, new_secret: BaseMode
         if cred is not None:
             cred.ciphertext, cred.key_id = _encrypt(cred.org_id, cred.id, new_secret)
             cred.fingerprint = credential_fingerprint(new_secret)
-            cred.rotated_at = datetime.now(timezone.utc)
+            cred.rotated_at = datetime.now(UTC)
             await db.commit()
 
 

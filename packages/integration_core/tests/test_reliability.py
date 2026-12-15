@@ -2,11 +2,25 @@ import asyncio
 import time
 
 import pytest
-
-from integration_core import (ErrorCategory, PermanentError, RateLimitedError, ReplayPolicy, RetryPolicy,
-                              TransientError, classify_exception, make_idempotency_key, retry_async)
-from integration_core.sync import (BatchDeduplicator, InMemoryIdempotencyStore, TokenBucket, chunked,
-                                   classify_outcome_destination, parse_retry_after)
+from integration_core import (
+    ErrorCategory,
+    PermanentError,
+    RateLimitedError,
+    ReplayPolicy,
+    RetryPolicy,
+    TransientError,
+    classify_exception,
+    make_idempotency_key,
+    retry_async,
+)
+from integration_core.sync import (
+    BatchDeduplicator,
+    InMemoryIdempotencyStore,
+    TokenBucket,
+    chunked,
+    classify_outcome_destination,
+    parse_retry_after,
+)
 
 
 def flaky(failures):
@@ -30,7 +44,7 @@ def run_retry(fn, policy, **kw):
 
 
 def test_retries_transient_until_success():
-    fn, st = flaky([TransientError("503"), TransientError("503")])
+    fn, _ = flaky([TransientError("503"), TransientError("503")])
     (res, attempts), sleeps = run_retry(fn, RetryPolicy(max_attempts=5, base_delay=0.1))
     assert res == "ok" and attempts == 3 and len(sleeps) == 2
 

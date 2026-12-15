@@ -48,6 +48,6 @@ async def hit(bucket: str, limit: int, window_seconds: int = 60) -> tuple[bool, 
 
 
 async def enforce(bucket: str, limit: int, window_seconds: int = 60) -> None:
-    ok, retry = await hit(bucket, limit, window_seconds)
+    ok, _retry_after = await hit(bucket, limit, window_seconds)
     if not ok:
         raise APIError(429, "rate_limited", "Too many requests; slow down")

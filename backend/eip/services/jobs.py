@@ -5,10 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from integration_core.sync import ReplayPolicy, RetryPolicy
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from integration_core.sync import ReplayPolicy, RetryPolicy
 
 from .. import models as m
 from ..api_errors import bad_request, conflict

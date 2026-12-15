@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -26,7 +26,7 @@ class Discrepancy(BaseModel):
 
 class ReconciliationReport(BaseModel):
     scope: str                              # e.g. job id
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     source_total: int = 0
     dispositions: dict[str, int] = Field(default_factory=dict)
     accounted: int = 0

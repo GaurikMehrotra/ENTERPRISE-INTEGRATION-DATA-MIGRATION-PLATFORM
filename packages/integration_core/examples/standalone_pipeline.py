@@ -11,14 +11,31 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from pydantic import BaseModel
-
 from integration_core import (
-    Capability, ConnectorKind, ConnectorRegistry, ConnectorRuntime, ConnectorSpec, EntitySchema, FieldMapping,
-    FieldSpec, MappingSpec, PipelineConfig, RawRecord, RecordProcessor, RecordState, RetryPolicy, Rule,
-    TargetConnector, TargetRecord, TenantContext, TransformStep, TransientError, WriteResult,
+    Capability,
+    ConnectorKind,
+    ConnectorRegistry,
+    ConnectorRuntime,
+    ConnectorSpec,
+    EntitySchema,
+    FieldMapping,
+    FieldSpec,
+    MappingSpec,
+    PipelineConfig,
+    RawRecord,
+    RecordProcessor,
+    RecordState,
+    RetryPolicy,
+    Rule,
+    TargetConnector,
+    TargetRecord,
+    TenantContext,
+    TransformStep,
+    TransientError,
+    WriteResult,
 )
 from integration_core.sync import InMemoryIdempotencyStore
+from pydantic import BaseModel
 
 
 # ---------------------------------------------------------------- 1. a custom target connector

@@ -19,29 +19,69 @@ Anything prefixed with ``_`` or not listed in a module's ``__all__`` is internal
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError, version as _version
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _version
 
 from .authz import AccessDenied, Authorizer, Principal, ResourceRef, RoleMatrixAuthorizer, require
 from .canonical import (
-    CanonicalRecord, EntitySchema, EntitySchemaRegistry, ExternalId, Provenance, content_hash, stable_json,
+    CanonicalRecord,
+    EntitySchema,
+    EntitySchemaRegistry,
+    ExternalId,
+    Provenance,
+    content_hash,
+    stable_json,
 )
 from .connectors import (
-    Capability, Connector, ConnectorKind, ConnectorRegistry, ConnectorRuntime, ConnectorSpec, HealthReport,
-    HealthStatus, RawRecord, SourceConnector, SourcePage, TargetConnector, TargetRecord, WriteResult,
-    default_connector_registry, register_connector,
+    Capability,
+    Connector,
+    ConnectorKind,
+    ConnectorRegistry,
+    ConnectorRuntime,
+    ConnectorSpec,
+    HealthReport,
+    HealthStatus,
+    RawRecord,
+    SourceConnector,
+    SourcePage,
+    TargetConnector,
+    TargetRecord,
+    WriteResult,
+    default_connector_registry,
+    register_connector,
 )
 from .context import TenantContext, get_correlation_id, new_correlation_id, set_correlation_id, tenant_scope
 from .errors import (
-    AuthenticationError, ConfigurationError, ErrorCategory, IntegrationError, MalformedRecordError,
-    PermanentError, RateLimitedError, SecurityViolation, SyncError, TransientError, classify_exception,
+    AuthenticationError,
+    ConfigurationError,
+    ErrorCategory,
+    IntegrationError,
+    MalformedRecordError,
+    PermanentError,
+    RateLimitedError,
+    SecurityViolation,
+    SyncError,
+    TransientError,
+    classify_exception,
 )
 from .mapping import FieldMapping, MappingEngine, MappingSpec, TransformRegistry, TransformStep, default_registry
 from .sync import (
-    ConflictPolicy, Cursor, IdempotencyStore, ReconciliationLedger, ReconciliationReport, ReplayPolicy,
-    RetryPolicy, make_idempotency_key, retry_async,
+    ConflictPolicy,
+    Cursor,
+    IdempotencyStore,
+    ReconciliationLedger,
+    ReconciliationReport,
+    ReplayPolicy,
+    RetryPolicy,
+    make_idempotency_key,
+    retry_async,
 )
 from .sync.pipeline import (
-    PipelineConfig, RecordOutcome, RecordProcessor, RecordState, RecordStateStore,
+    PipelineConfig,
+    RecordOutcome,
+    RecordProcessor,
+    RecordState,
+    RecordStateStore,
 )
 from .validation import FieldSpec, Rule, RuleValidator, ValidationIssue, ValidationResult
 

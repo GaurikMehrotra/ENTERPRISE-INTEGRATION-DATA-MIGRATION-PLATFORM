@@ -3,8 +3,8 @@ flow through the same mapping/validation/sync pipeline as pulled records."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
@@ -13,7 +13,14 @@ from ...paths import MISSING, get_path
 from ...sync.primitives import Cursor
 from ...webhooks import WebhookEvent
 from ..base import (
-    AuthType, Capability, ConnectorKind, ConnectorSpec, EntityDescriptor, RawRecord, SourceConnector, SourcePage,
+    AuthType,
+    Capability,
+    ConnectorKind,
+    ConnectorSpec,
+    EntityDescriptor,
+    RawRecord,
+    SourceConnector,
+    SourcePage,
 )
 from ..registry import register_connector
 
@@ -32,7 +39,7 @@ def _ts(v: object) -> datetime | None:
         dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 @register_connector

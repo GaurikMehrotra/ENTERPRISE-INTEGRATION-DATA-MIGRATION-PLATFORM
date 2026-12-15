@@ -1,5 +1,4 @@
 import pytest
-
 from integration_core import FieldMapping, MappingEngine, MappingSpec, TransformStep
 from integration_core.mapping import TransformError, default_registry
 

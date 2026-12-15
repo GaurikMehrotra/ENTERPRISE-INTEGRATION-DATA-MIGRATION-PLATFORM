@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import random
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from datetime import datetime, timezone
-from typing import Awaitable, Callable, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -57,7 +58,7 @@ def parse_retry_after(value: str | None) -> float | None:
         pass
     try:
         dt = parsedate_to_datetime(value)
-        return max(0.0, (dt - datetime.now(timezone.utc)).total_seconds())
+        return max(0.0, (dt - datetime.now(UTC)).total_seconds())
     except (TypeError, ValueError):
         return None
 
@@ -76,7 +77,7 @@ async def retry_async(
     fn: Callable[[], Awaitable[T]],
     policy: RetryPolicy,
     *,
-    timeout: float | None = None,
+    timeout: float | None = None,  # noqa: ASYNC109 - public API: per-attempt timeout
     on_retry: RetryCallback | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> tuple[T, int]:
@@ -92,7 +93,7 @@ async def retry_async(
             if timeout is not None:
                 try:
                     result = await asyncio.wait_for(fn(), timeout=timeout)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     raise TimeoutError_(f"Operation exceeded {timeout:.0f}s timeout") from None
             else:
                 result = await fn()

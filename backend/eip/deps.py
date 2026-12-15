@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated, Callable
+from typing import Annotated
 
 from fastapi import Depends, Header, Request
+from integration_core import TenantContext, get_correlation_id
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from integration_core import TenantContext, get_correlation_id
 
 from . import models as m
 from .api_errors import APIError, forbidden
@@ -97,11 +97,11 @@ def require(perm: str) -> Callable[[OrgCtx], OrgCtx]:
     return dep
 
 
-def Perm(perm: str):  # noqa: N802 - reads like a type in signatures
+def Perm(perm: str):
     return Annotated[OrgCtx, Depends(require(perm))]
 
 
-async def get_scoped(ctx: OrgCtx, model: type, obj_id: uuid.UUID, what: str):  # noqa: ANN201
+async def get_scoped(ctx: OrgCtx, model: type, obj_id: uuid.UUID, what: str):
     """Fetch a tenant-owned object, enforcing org ownership in the query (and via RLS)."""
     obj = (await ctx.db.execute(select(model).where(model.id == obj_id, model.org_id == ctx.org_id))).scalar_one_or_none()
     if obj is None:

@@ -6,10 +6,9 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Query
+from integration_core.sync import RetryPolicy
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-
-from integration_core.sync import RetryPolicy
 
 from .. import models as m
 from ..api_errors import bad_request
@@ -165,7 +164,7 @@ async def record_detail(record_id: uuid.UUID, ctx: Perm("records.read")) -> dict
     history = (await ctx.db.execute(select(m.RecordResult).where(m.RecordResult.org_id == ctx.org_id,
                                                                  m.RecordResult.external_id == r.external_id)
                                     .order_by(m.RecordResult.created_at.desc()).limit(20))).scalars().all()
-    return ser(r, REC_FIELDS + ["source_updated_at", "event_id", "idempotency_key", "content_hash"],
+    return ser(r, [*REC_FIELDS, "source_updated_at", "event_id", "idempotency_key", "content_hash"],
                source_data=safe_payload(r.source_data), canonical=safe_payload(r.canonical),
                mapped=safe_payload(r.mapped), traces=safe_payload(r.traces), issues=r.issues,
                history=[ser(h, ["id", "job_id", "status", "created_at", "error_category"]) for h in history])

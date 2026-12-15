@@ -5,15 +5,22 @@ from __future__ import annotations
 import codecs
 import csv
 import io
-from datetime import datetime, timezone
-from typing import Any, AsyncIterator, Literal
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from ...errors import ConfigurationError
 from ...sync.primitives import Cursor
 from ..base import (
-    Capability, ConnectorKind, ConnectorSpec, EntityDescriptor, FieldDescriptor, RawRecord, SourceConnector,
+    Capability,
+    ConnectorKind,
+    ConnectorSpec,
+    EntityDescriptor,
+    FieldDescriptor,
+    RawRecord,
+    SourceConnector,
     SourcePage,
 )
 from ..registry import register_connector
@@ -43,7 +50,7 @@ def _parse_ts(v: Any) -> datetime | None:
         dt = datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 @register_connector
@@ -116,7 +123,7 @@ class CsvSourceConnector(SourceConnector):
                     data = {header[i] if i < len(header) else f"_extra_{i}": v for i, v in enumerate(row)}
                     yield n, data, f"Expected {len(header)} columns but found {len(row)}"
                     continue
-                yield n, dict(zip(header, row)), None
+                yield n, dict(zip(header, row, strict=True)), None
         finally:
             f.close()
 

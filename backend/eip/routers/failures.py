@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query
+from integration_core import content_hash
+from integration_core.paths import set_path
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-
-from integration_core import content_hash
-from integration_core.paths import set_path
 
 from .. import models as m
 from ..api_errors import bad_request, conflict
@@ -76,7 +75,7 @@ async def discard_quarantine(body: DiscardIn, ctx: Perm("quarantine.discard")) -
     rows = (await ctx.db.execute(select(m.QuarantineRecord).where(m.QuarantineRecord.org_id == ctx.org_id,
                                                                   m.QuarantineRecord.id.in_(body.ids),
                                                                   m.QuarantineRecord.status == "open"))).scalars().all()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for r in rows:
         r.status, r.resolved_by, r.resolved_at = "discarded", ctx.user.id, now
     await audit(ctx.db, org_id=ctx.org_id, actor_id=ctx.user.id, actor_label=ctx.user.email, ip=ctx.ip,
@@ -120,7 +119,7 @@ async def discard_dlq(body: DiscardIn, ctx: Perm("dlq.discard")) -> dict[str, An
     rows = (await ctx.db.execute(select(m.DeadLetter).where(m.DeadLetter.org_id == ctx.org_id,
                                                             m.DeadLetter.id.in_(body.ids),
                                                             m.DeadLetter.status == "open"))).scalars().all()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for r in rows:
         r.status, r.resolved_by, r.resolved_at = "discarded", ctx.user.id, now
     await audit(ctx.db, org_id=ctx.org_id, actor_id=ctx.user.id, actor_label=ctx.user.email, ip=ctx.ip,
@@ -172,7 +171,7 @@ async def resolve(conflict_id: uuid.UUID, body: ResolveIn, ctx: Perm("conflicts.
     async with open_connector(tgt_row, collector=collector, actor_id=str(ctx.user.id)) as tgt:
         res = await tgt.upsert(mapping.target_entity, c.target_key, payload, idempotency_key=f"conflict-{c.id}")
     rr = await ctx.db.get(m.RecordResult, c.record_result_id)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     vals = dict(org_id=ctx.org_id, mapping_id=mapping.id, external_id=c.external_id, target_key=c.target_key,
                 content_hash=rr.content_hash or content_hash(payload), baseline=payload,
                 source_updated_at=rr.source_updated_at, last_job_id=c.job_id, updated_at=now)
@@ -195,7 +194,7 @@ async def dismiss(conflict_id: uuid.UUID, ctx: Perm("conflicts.resolve")) -> dic
     c = await get_scoped(ctx, m.Conflict, conflict_id, "Conflict")
     if c.status != "open":
         raise conflict(f"Conflict is already {c.status}")
-    c.status, c.resolved_by, c.resolved_at = "dismissed", ctx.user.id, datetime.now(timezone.utc)
+    c.status, c.resolved_by, c.resolved_at = "dismissed", ctx.user.id, datetime.now(UTC)
     c.resolution = {"dismissed": True, "note": "target kept unchanged"}
     await audit(ctx.db, org_id=ctx.org_id, actor_id=ctx.user.id, actor_label=ctx.user.email, ip=ctx.ip,
                 action="conflict.dismissed", resource_type="conflict", resource_id=c.id)

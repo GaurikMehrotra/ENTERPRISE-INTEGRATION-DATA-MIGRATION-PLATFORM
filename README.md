@@ -175,9 +175,14 @@ Three suites, from fastest to most complete:
 
 | Suite | Command | Needs | Covers |
 |---|---|---|---|
-| Core unit tests | `make test-core` | nothing | `integration-core`: mapping, validation, security/SSRF, auth (OAuth2 refresh/rotation), webhooks, authz, storage isolation, retry/backoff/Retry-After, idempotency, conflicts, reconciliation, record pipeline, CSV/SQLite/REST connectors |
-| API integration tests | `make test-api` | infra, demo-systems, api, worker | auth (password rules, refresh rotation and reuse detection, lockout), RBAC, cross-tenant isolation, secrets never returned, SSRF on connector URLs, error hygiene, signed webhooks (bad/stale/tampered signatures, dedup), full CSV migration (quarantine → DLQ → replay → rerun without duplicates → balanced reconciliation), incremental ERP and REST runs, audit, health and metrics |
-| UI smoke test | `make test-ui` | full stack + `make build-web` and `npx next start -p 3000` in `frontend/` | register, onboard a demo org, every screen renders with no error banner or console error, live mapping preview, run the CSV job from the UI to completion |
+| Lint + code security scan | `make lint` | nothing | `ruff` with bugbear, async and bandit security rules (`ruff.toml`) |
+| Dependency vulnerability audit | `make audit` | network | `pip-audit` (Python) and `npm audit` (frontend) against known-vulnerability databases |
+| Core unit tests | `make test-core` | nothing | `integration-core` (177 tests, coverage must stay >= 85%, currently 90%): mapping, validation, security/SSRF, auth, webhooks, authz, storage, retry, idempotency, conflicts, reconciliation, pipeline, all connectors, pagination, logging/redaction |
+| API integration tests | `make test-api` | infra, demo-systems, api, worker | auth, RBAC, tenant isolation, secrets, SSRF, webhooks, full CSV migration flow, incremental runs, audit |
+| Conflict tests | `make test-api` | same | manual policy holds conflicts, per-field resolution (target or source), dismiss, `source_wins` overwrite, cross-tenant denial |
+| Security tests | `make test-api` | same | forged/expired/`alg=none` tokens, logout revocation, SQL/script injection payloads, malformed bodies, privilege escalation, member removal, upload abuse, CORS, security headers, oversized bodies, login rate limiting |
+| UI smoke test | `make test-ui` | full stack + built web app | every screen, live preview, a job run from the UI |
+| Load test | `make test-load` | full stack (about 4 minutes) | sustained multi-user API load (p95 latency), throttling under bursts, 5,000-row migration throughput with reconciliation and duplicate-free rerun, concurrent jobs; report in `var/test-logs/load-report.md` |
 
 **One command for everything** (Windows PowerShell 5.1+, or PowerShell 7 on any OS), run from the repository root
 with Docker running:
@@ -207,7 +212,7 @@ The API and UI suites create uniquely named users and organizations, so they can
 - **OpenTelemetry** is not wired directly. `MetricsHook` and the lifecycle event listeners are the integration
   points.
 - **Outbound event records** are not a separate table. Per-record write results and operational events cover them.
-- **Testing scope:** the API and UI suites run against a live local stack rather than disposable containers, and
-  there is no CI pipeline (deployment work is out of scope). Conflict resolution is covered by core unit tests, not
-  by an end-to-end API test.
+- **Testing scope:** the API, UI and load suites run against a live local stack rather than disposable containers,
+  and there is no CI pipeline (deployment work is out of scope). The security suite is automated adversarial
+  testing, not a substitute for a professional penetration test. Load figures depend on the machine.
 - **No deployment or cloud infrastructure,** by instruction. `docker-compose.yml` is for local development only.

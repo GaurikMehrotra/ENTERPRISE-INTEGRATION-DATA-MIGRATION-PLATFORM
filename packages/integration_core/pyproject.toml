@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 jsonschema = ["jsonschema>=4.21"]
-test = ["pytest>=8", "jsonschema>=4.21"]
+test = ["pytest>=8", "pytest-cov>=5", "jsonschema>=4.21"]
 
 # Third-party packages (e.g. Project 2 finance connectors) can expose connectors through the
 # "integration_core.connectors" entry-point group; see ConnectorRegistry.load_entry_points().

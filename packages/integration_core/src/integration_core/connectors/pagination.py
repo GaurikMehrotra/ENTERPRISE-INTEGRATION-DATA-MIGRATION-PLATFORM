@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal, Union
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -60,9 +60,9 @@ class OffsetPagination(BaseModel):
 
 class TokenPagination(BaseModel):
     type: Literal["token"] = "token"
-    token_param: str = "cursor"
+    token_param: str = "cursor"  # noqa: S105 - query parameter name, not a secret
     size_param: str = "limit"
-    next_token_path: str = "next_cursor"
+    next_token_path: str = "next_cursor"  # noqa: S105 - response field path, not a secret
 
     def first(self, cursor: Cursor | None, page_size: int) -> dict[str, Any]:
         p: dict[str, Any] = {self.size_param: page_size}
@@ -78,5 +78,5 @@ class TokenPagination(BaseModel):
 
 
 PaginationStrategy = Annotated[
-    Union[NoPagination, PageNumberPagination, OffsetPagination, TokenPagination], Field(discriminator="type")
+    NoPagination | PageNumberPagination | OffsetPagination | TokenPagination, Field(discriminator="type")
 ]

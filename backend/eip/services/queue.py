@@ -9,7 +9,7 @@ Delivery is at-least-once; all handlers are idempotent.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import text
@@ -21,7 +21,7 @@ from .. import models as m
 
 async def enqueue(db: AsyncSession, org_id: uuid.UUID, kind: str, payload: dict[str, Any], *,
                   dedupe_key: str | None = None, delay_seconds: float = 0) -> None:
-    run_at = datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)
+    run_at = datetime.now(UTC) + timedelta(seconds=delay_seconds)
     stmt = insert(m.TaskQueue).values(org_id=org_id, kind=kind, payload=payload, dedupe_key=dedupe_key,
                                       run_at=run_at, status="queued")
     if dedupe_key:

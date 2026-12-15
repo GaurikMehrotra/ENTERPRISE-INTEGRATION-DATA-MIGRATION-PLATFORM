@@ -7,7 +7,6 @@ from pathlib import Path
 import httpx
 import pytest
 from conftest import run
-
 from integration_core import (
     AuthenticationError,
     ConfigurationError,

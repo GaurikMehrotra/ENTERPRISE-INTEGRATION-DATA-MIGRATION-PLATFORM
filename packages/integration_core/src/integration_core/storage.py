@@ -76,6 +76,6 @@ class LocalObjectStore:
             p.unlink()
 
 __all__ = [
-    "ObjectStore",
     "LocalObjectStore",
+    "ObjectStore",
 ]

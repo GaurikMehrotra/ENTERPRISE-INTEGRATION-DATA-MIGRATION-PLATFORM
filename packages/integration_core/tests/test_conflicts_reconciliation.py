@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from integration_core import ConflictPolicy, ReconciliationLedger, content_hash
 from integration_core.sync import resolve_conflicts
@@ -39,7 +39,7 @@ def test_source_and_target_wins():
 
 def test_newest_wins_requires_timestamps():
     s, t = {"name": "Ann", "phone": "3"}, {"name": "Ann", "phone": "2"}
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert decide(s, t, ConflictPolicy.NEWEST_WINS, source_updated_at=now,
                   target_updated_at=now - timedelta(hours=1)).payload["phone"] == "3"
     assert decide(s, t, ConflictPolicy.NEWEST_WINS, source_updated_at=now - timedelta(hours=1),

@@ -6,12 +6,11 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, Field
-from sqlalchemy import select
-
 from integration_core import FieldSpec, default_registry
 from integration_core.connectors import RawRecord
 from integration_core.sync import ConflictPolicy
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from .. import models as m
 from ..api_errors import bad_request, conflict

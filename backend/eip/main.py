@@ -8,11 +8,10 @@ import uuid
 
 from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from sqlalchemy import text
-
 from integration_core import set_correlation_id
 from integration_core.observability import configure_json_logging
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from sqlalchemy import text
 
 from .api_errors import APIError, install_error_handlers
 from .config import get_settings
@@ -35,7 +34,7 @@ _CID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 
 
 @app.middleware("http")
-async def correlation_and_metrics(request: Request, call_next):  # noqa: ANN001, ANN201
+async def correlation_and_metrics(request: Request, call_next):
     cid = request.headers.get("x-correlation-id", "")
     cid = cid if _CID.match(cid) else uuid.uuid4().hex
     set_correlation_id(cid)

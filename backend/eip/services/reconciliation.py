@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from integration_core import content_hash
 from integration_core.connectors import Capability
 from integration_core.paths import MISSING, get_path, set_path
 from integration_core.sync import ReconciliationLedger
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
 from .connectors import open_connector

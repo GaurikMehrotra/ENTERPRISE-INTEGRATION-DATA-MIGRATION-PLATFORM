@@ -51,10 +51,10 @@ class RoleMatrixAuthorizer:
         return False
 
 __all__ = [
-    "Principal",
-    "ResourceRef",
     "AccessDenied",
     "Authorizer",
-    "require",
+    "Principal",
+    "ResourceRef",
     "RoleMatrixAuthorizer",
+    "require",
 ]

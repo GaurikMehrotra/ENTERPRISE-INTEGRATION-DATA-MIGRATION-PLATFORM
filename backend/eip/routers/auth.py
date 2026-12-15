@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Request, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -16,7 +16,12 @@ from ..config import get_settings
 from ..deps import DB, CurrentUser
 from ..ratelimit import enforce
 from ..security import (
-    create_access_token, dummy_verify, hash_password, hash_refresh_token, new_refresh_token, password_problems,
+    create_access_token,
+    dummy_verify,
+    hash_password,
+    hash_refresh_token,
+    new_refresh_token,
+    password_problems,
     verify_password,
 )
 
@@ -39,7 +44,7 @@ class LoginIn(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105 - OAuth token type name, not a secret
     expires_in: int
     user: dict
 
@@ -58,7 +63,7 @@ async def _issue(db, response: Response, user: m.User, family: uuid.UUID | None 
     s = get_settings()
     raw, h = new_refresh_token()
     db.add(m.RefreshToken(user_id=user.id, token_hash=h, family_id=family or uuid.uuid4(),
-                          expires_at=datetime.now(timezone.utc) + timedelta(days=s.refresh_token_days)))
+                          expires_at=datetime.now(UTC) + timedelta(days=s.refresh_token_days)))
     response.set_cookie(REFRESH_COOKIE, raw, httponly=True, secure=s.cookie_secure, samesite="strict",
                         max_age=s.refresh_token_days * 86400, path="/api/v1/auth")
     token, exp = create_access_token(user.id)
@@ -93,7 +98,7 @@ async def login(body: LoginIn, request: Request, response: Response, db: DB) -> 
     await enforce(f"auth:{_ip(request)}", get_settings().auth_rate_limit_per_minute)
     await enforce(f"login:{body.email.lower()}", 10)
     user = (await db.execute(select(m.User).where(func.lower(m.User.email) == body.email.lower()))).scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     generic = APIError(401, "invalid_credentials", "Invalid email or password")
     if user is None:
         dummy_verify()
@@ -130,7 +135,7 @@ async def refresh(request: Request, response: Response, db: DB,
         raise APIError(401, "unauthenticated", "No session")
     tok = (await db.execute(select(m.RefreshToken).where(m.RefreshToken.token_hash == hash_refresh_token(eip_refresh))
                             .with_for_update())).scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if tok is None or tok.expires_at < now:
         raise APIError(401, "unauthenticated", "Session expired")
     if tok.revoked_at is not None:
@@ -158,7 +163,7 @@ async def logout(request: Request, response: Response, db: DB, eip_refresh: str 
         if tok is not None:
             await db.execute(update(m.RefreshToken).where(m.RefreshToken.family_id == tok.family_id,
                                                           m.RefreshToken.revoked_at.is_(None))
-                             .values(revoked_at=datetime.now(timezone.utc)))
+                             .values(revoked_at=datetime.now(UTC)))
             await audit(db, org_id=None, actor_id=tok.user_id, ip=_ip(request), action="auth.logout",
                         resource_type="user", resource_id=tok.user_id)
             await db.commit()
@@ -181,9 +186,9 @@ async def change_password(body: ChangePasswordIn, request: Request, user: Curren
     if probs:
         raise bad_request("Password must contain " + ", ".join(probs))
     user.password_hash = hash_password(body.new_password)
-    user.password_changed_at = datetime.now(timezone.utc)
+    user.password_changed_at = datetime.now(UTC)
     await db.execute(update(m.RefreshToken).where(m.RefreshToken.user_id == user.id, m.RefreshToken.revoked_at.is_(None))
-                     .values(revoked_at=datetime.now(timezone.utc)))
+                     .values(revoked_at=datetime.now(UTC)))
     await audit(db, org_id=None, actor_id=user.id, actor_label=user.email, ip=_ip(request),
                 action="auth.password_changed", resource_type="user", resource_id=user.id)
     await db.commit()

@@ -5,15 +5,14 @@ from __future__ import annotations
 import json
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
-from sqlalchemy import select
-
 from integration_core.security import HmacSecret
 from integration_core.webhooks import MAX_BODY_BYTES, sign_payload
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from .. import models as m
 from ..api_errors import APIError, bad_request
@@ -83,7 +82,7 @@ async def send_test_event(connector_id: uuid.UUID, body: TestEventIn, ctx: Perm(
     secret = decrypt_credential(c.credential)
     if not isinstance(secret, HmacSecret):
         raise bad_request("Webhook credential must be an HMAC secret")
-    occurred = body.occurred_at or datetime.now(timezone.utc)
+    occurred = body.occurred_at or datetime.now(UTC)
     data = {**body.data, "updated_at": body.data.get("updated_at", occurred.isoformat())}
     event = {"event_id": body.event_id or f"test-{secrets.token_hex(6)}", "event_type": "record.upserted",
              "entity": c.config.get("entity", "records"), "occurred_at": occurred.isoformat(), "data": data}

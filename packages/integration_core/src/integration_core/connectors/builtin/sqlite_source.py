@@ -10,15 +10,22 @@ import asyncio
 import os
 import re
 import sqlite3
-from datetime import datetime, timezone
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from ...errors import ConfigurationError, SecurityViolation
 from ...sync.primitives import Cursor
 from ..base import (
-    Capability, ConnectorKind, ConnectorSpec, EntityDescriptor, FieldDescriptor, RawRecord, SourceConnector,
+    Capability,
+    ConnectorKind,
+    ConnectorSpec,
+    EntityDescriptor,
+    FieldDescriptor,
+    RawRecord,
+    SourceConnector,
     SourcePage,
 )
 from ..registry import register_connector
@@ -47,7 +54,7 @@ def _ts(v: Any) -> datetime | None:
         dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 @register_connector
@@ -117,7 +124,8 @@ class SqliteSourceConnector(SourceConnector):
             with self._connect() as conn:
                 for t in self.config.tables:
                     cols = self._check_spec(conn, t)
-                    sample = conn.execute(f'SELECT * FROM "{t.table}" LIMIT 1').fetchone()
+                    # t.table was validated by _check_spec (identifier regex + must exist in the database).
+                    sample = conn.execute(f'SELECT * FROM "{t.table}" LIMIT 1').fetchone()  # noqa: S608
                     types = {r[1]: (r[2] or "TEXT").lower() for r in conn.execute(f'PRAGMA table_info("{t.table}")')}
                     out.append(EntityDescriptor(
                         name=t.entity, description=f"Table {t.table}", supports_incremental=bool(t.updated_at_column),
@@ -151,8 +159,10 @@ class SqliteSourceConnector(SourceConnector):
                         if "i" in state:
                             where.append(f'"{t.id_column}" > ?')
                             args.append(state["i"])
-                    sql = f'SELECT {sel} FROM "{t.table}"' + (f" WHERE {' AND '.join(where)}" if where else "") \
-                        + f" ORDER BY {order} LIMIT ?"
+                    # Every identifier in this statement passed _check_spec (identifier regex + must be a real
+                    # column/table); all values are bound parameters.
+                    sql = (f'SELECT {sel} FROM "{t.table}"'  # noqa: S608
+                           + (f" WHERE {' AND '.join(where)}" if where else "") + f" ORDER BY {order} LIMIT ?")
                     return conn.execute(sql, [*args, batch_size]).fetchall()
 
             rows = await asyncio.to_thread(run)

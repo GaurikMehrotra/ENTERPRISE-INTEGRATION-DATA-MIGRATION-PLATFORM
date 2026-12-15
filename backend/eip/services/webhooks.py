@@ -5,13 +5,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import select, update
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from integration_core.errors import MalformedRecordError, SecurityViolation
 from integration_core.security import HmacSecret, redact
 from integration_core.webhooks import parse_event, verify_signature
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
 from ..api_errors import APIError

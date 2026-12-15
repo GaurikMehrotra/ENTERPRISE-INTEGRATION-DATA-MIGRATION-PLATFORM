@@ -2,10 +2,9 @@
 the application connects as a separate non-owner role so row-level security applies."""
 
 from alembic import context
-from sqlalchemy import create_engine, pool
-
 from eip.config import get_settings
 from eip.models import Base
+from sqlalchemy import create_engine, pool
 
 target_metadata = Base.metadata
 

@@ -5,16 +5,15 @@ Everything created here is marked ``is_demo`` and named with a "[DEMO]" prefix.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
-import uuid
 from typing import Any
 
 import httpx
+from integration_core import MappingSpec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from integration_core import MappingSpec
 
 from .. import models as m
 from ..api_errors import conflict
@@ -163,8 +162,11 @@ async def setup_demo(db: AsyncSession, org: m.Organization, user: m.User, ip: st
     oid = org.id
 
     # Upload the sample CSV into tenant storage.
-    with open(os.path.join(SAMPLE_DIR, "customers_messy.csv"), "rb") as f:
-        key, size, sha = object_store().put(str(oid), f, suffix=".csv", max_bytes=s.max_upload_mb * 1024 * 1024)
+    def _upload() -> tuple[str, int, str]:
+        with open(os.path.join(SAMPLE_DIR, "customers_messy.csv"), "rb") as f:
+            return object_store().put(str(oid), f, suffix=".csv", max_bytes=s.max_upload_mb * 1024 * 1024)
+
+    key, size, sha = await asyncio.to_thread(_upload)
     sf = m.StoredFile(org_id=oid, filename="customers_messy.csv", content_type="text/csv", size_bytes=size, sha256=sha,
                       storage_key=key, purpose="import", created_by=user.id)
     db.add(sf)

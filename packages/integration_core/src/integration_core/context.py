@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import contextvars
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -54,9 +54,9 @@ def tenant_scope(ctx: TenantContext) -> Iterator[TenantContext]:
 
 __all__ = [
     "TenantContext",
-    "new_correlation_id",
     "get_correlation_id",
-    "set_correlation_id",
     "get_tenant_context",
+    "new_correlation_id",
+    "set_correlation_id",
     "tenant_scope",
 ]

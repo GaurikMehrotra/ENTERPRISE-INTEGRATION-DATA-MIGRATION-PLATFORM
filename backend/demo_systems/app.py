@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import FastAPI, Form, Header, HTTPException, Query, Request
@@ -34,7 +34,7 @@ _tokens: dict[str, float] = {}
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _db() -> sqlite3.Connection:
@@ -180,7 +180,7 @@ _FIRST = ["Asha", "Ben", "Chen", "Dana", "Eli", "Fatima", "Goran", "Hana", "Ivan
 _LAST = ["Iyer", "Okafor", "Li", "Novak", "Brennan", "Haddad", "Petrov", "Sato", "Ivanova", "Kim", "Mensah", "Berg",
          "Rossi", "Adeyemi", "Farouk", "Sharma", "Doyle", "Garcia", "Lund", "Walsh", "Rao", "Popescu", "Zhang",
          "Moreno", "Costa"]
-_BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_BASE = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _contacts() -> list[dict[str, Any]]:

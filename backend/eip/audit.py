@@ -5,10 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from integration_core import get_correlation_id
 from integration_core.observability import AuditEvent as CoreAuditEvent
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import models as m
 

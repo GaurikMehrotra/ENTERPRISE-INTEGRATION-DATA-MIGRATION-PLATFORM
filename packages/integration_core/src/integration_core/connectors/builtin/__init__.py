@@ -2,8 +2,14 @@
 
 from .csv_source import CsvSourceConfig, CsvSourceConnector, sniff_csv
 from .rest import (
-    DemoCrmTargetConnector, DemoTargetConfig, RestEndpoint, RestSourceConfig, RestSourceConnector,
-    RestTargetConfig, RestTargetConnector, RestTargetEntity,
+    DemoCrmTargetConnector,
+    DemoTargetConfig,
+    RestEndpoint,
+    RestSourceConfig,
+    RestSourceConnector,
+    RestTargetConfig,
+    RestTargetConnector,
+    RestTargetEntity,
 )
 from .sqlite_source import SqliteSourceConfig, SqliteSourceConnector, SqlTableSpec
 from .webhook_source import WebhookSourceConfig, WebhookSourceConnector

@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import time
-from datetime import datetime, timezone
+from collections.abc import AsyncIterator, Iterable, Iterator
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, AsyncIterator, Iterable, Iterator, Literal, Protocol, TypeVar, runtime_checkable
+from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -90,7 +91,7 @@ class Cursor(BaseModel):
     value: Any = None
     high_watermark: str | None = None   # for incremental syncs: max(updated_at) seen
 
-    def advanced(self, **changes: Any) -> "Cursor":
+    def advanced(self, **changes: Any) -> Cursor:
         return self.model_copy(update=changes)
 
 
@@ -144,7 +145,7 @@ class BatchStats(BaseModel):
     retries: int = 0
     rate_limited: int = 0
 
-    def add(self, other: "BatchStats") -> "BatchStats":
+    def add(self, other: BatchStats) -> BatchStats:
         return BatchStats(**{k: getattr(self, k) + getattr(other, k) for k in BatchStats.model_fields})
 
 
@@ -186,7 +187,7 @@ class DeadLetter(BaseModel):
     error: SyncError
     attempts: int
     replay_eligible: bool
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 @runtime_checkable

@@ -7,7 +7,12 @@ from typing import Any
 import httpx
 
 from ..errors import (
-    AuthenticationError, ErrorCategory, IntegrationError, PermanentError, RateLimitedError, TransientError,
+    AuthenticationError,
+    ErrorCategory,
+    IntegrationError,
+    PermanentError,
+    RateLimitedError,
+    TransientError,
     classify_exception,
 )
 from ..observability import LifecycleEventType
@@ -54,7 +59,8 @@ class HttpConnectorMixin:
     async def request(self: Any, method: str, path: str, *, params: dict[str, Any] | None = None,
                       json: Any = None, headers: dict[str, str] | None = None,
                       allow_404: bool = False) -> httpx.Response | None:
-        assert isinstance(self, Connector)
+        if not isinstance(self, Connector):
+            raise TypeError("HttpConnectorMixin must be mixed into a Connector")
         if self._client is None:
             await self._http_open()
         if self._bucket:

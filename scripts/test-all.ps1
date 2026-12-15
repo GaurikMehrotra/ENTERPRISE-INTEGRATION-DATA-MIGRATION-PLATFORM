@@ -5,10 +5,11 @@
 .DESCRIPTION
   1. Checks prerequisites (Python 3.12, Node, Docker, free ports).
   2. Creates .venv and installs the core package, the backend and the frontend dependencies.
-  3. Static and unit checks: core unit tests with coverage, Project 2 reuse-guide examples, standalone example,
+  3. Static and unit checks: lint + code security scan (ruff), dependency vulnerability audits (pip-audit,
+     npm audit), core unit tests with coverage (>= 85%), Project 2 reuse-guide examples, standalone example,
      frontend type check, frontend production build.
   4. Starts PostgreSQL + Redis (docker compose), applies migrations, starts the demo systems, API, worker and web app.
-  5. API integration tests and the Playwright browser test against the running stack.
+  5. API integration, conflict and security tests, the Playwright browser test, and the load test.
   6. Stops everything it started and prints a PASS/FAIL summary. Logs go to var\test-logs\.
 
   Run from the repository root:
@@ -19,12 +20,15 @@
   Do not start/stop docker compose; use a PostgreSQL and Redis that are already running on 5432/6379.
 .PARAMETER SkipPlaywrightInstall
   Do not install Playwright/Chromium (use when they are already available).
+.PARAMETER SkipLoad
+  Skip the load/performance test (it takes about 4 minutes).
 .PARAMETER KeepRunning
   Leave the services running at the end (open http://localhost:3000 to look around).
 #>
 param(
     [switch]$SkipInfra,
     [switch]$SkipPlaywrightInstall,
+    [switch]$SkipLoad,
     [switch]$KeepRunning
 )
 
@@ -248,7 +252,7 @@ try {
     }
     $pipOk = (Invoke-Native $Py @("-m", "pip", "install", "-q", "-U", "pip")) -and
              (Invoke-Native $Py @("-m", "pip", "install", "-q", "-e", "packages/integration_core[jsonschema,test]",
-                                  "-e", "backend[test]", "pytest-cov"))
+                                  "-e", "backend[test]", "pytest-cov", "ruff", "pip-audit"))
     Add-Result "Python packages installed" $pipOk
     if (-not $pipOk) { throw "pip install failed" }
     $npmOk = Invoke-Native $Npm @("install", "--no-audit", "--no-fund") (Join-Path $Root "frontend")
@@ -261,9 +265,16 @@ try {
     }
 
     # ---------------------------------------------------------------- 3. checks without services
+    Write-Title "3. Lint and security scan of the code (ruff, including bandit security rules)"
+    Add-Result "Lint + code security scan" (Invoke-Native $Py @("-m", "ruff", "check", "."))
+
+    Write-Title "3. Known-vulnerability scan of dependencies"
+    Add-Result "Python dependency audit" (Invoke-Native $Py @("-m", "pip_audit", "--skip-editable"))
+    Add-Result "Frontend dependency audit" (Invoke-Native $Npm @("audit", "--omit=dev") (Join-Path $Root "frontend"))
+
     Write-Title "3a. Core unit tests + coverage (integration-core)"
     Add-Result "Core unit tests" (Invoke-Native $Py @("-m", "pytest", "packages/integration_core/tests", "-q",
-        "--cov=integration_core", "--cov-report=term", "--cov-report=html")) "(coverage report: htmlcov\index.html)"
+        "--cov=integration_core", "--cov-report=term", "--cov-report=html", "--cov-fail-under=85")) "(coverage report: htmlcov\index.html; must be >= 85%)"
 
     Write-Title "3b. Project 2 reuse-guide examples"
     Add-Result "Reuse guide examples" (Invoke-Native $Py @("scripts/check_reuse_guide.py"))
@@ -295,8 +306,8 @@ try {
     if (-not $migOk) { throw "migrations failed" }
 
     $backend = Join-Path $Root "backend"
-    Start-Service2 "demo-systems" $Py @("-m", "uvicorn", "demo_systems.app:app", "--host", "127.0.0.1", "--port", "8100") $backend | Out-Null
-    Start-Service2 "api" $Py @("-m", "uvicorn", "eip.main:app", "--host", "127.0.0.1", "--port", "8000") $backend | Out-Null
+    Start-Service2 "demo-systems" $Py @("-m", "uvicorn", "demo_systems.app:app", "--host", "127.0.0.1", "--port", "8100", "--no-server-header") $backend | Out-Null
+    Start-Service2 "api" $Py @("-m", "uvicorn", "eip.main:app", "--host", "127.0.0.1", "--port", "8000", "--no-server-header") $backend | Out-Null
     Start-Service2 "worker" $Py @("-m", "eip.worker") $backend | Out-Null
     $demoUp = $false
     for ($i = 0; $i -lt 60 -and -not $demoUp; $i++) { $demoUp = Test-Port 8100; if (-not $demoUp) { Start-Sleep -Seconds 1 } }
@@ -311,7 +322,7 @@ try {
     if (-not $workerAlive) { Show-LogTail "worker"; throw "worker exited" }
 
     # ---------------------------------------------------------------- 5. tests against the stack
-    Write-Title "5a. API integration tests"
+    Write-Title "5a. API integration, conflict and security tests"
     Add-Result "API integration tests" (Invoke-Native $Py @("-m", "pytest", "backend/tests", "-v"))
 
     Write-Title "5b. Browser (UI) test"
@@ -328,6 +339,13 @@ try {
         } else {
             Show-LogTail "web"
         }
+    }
+
+    Write-Title "6. Load and performance test"
+    if ($SkipLoad) {
+        Add-Skip "Load test" "-SkipLoad"
+    } else {
+        Add-Result "Load test" (Invoke-Native $Py @("backend/tests/load/run_load_test.py")) "(report: var\test-logs\load-report.md)"
     }
 } catch {
     Write-Host ""

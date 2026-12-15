@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import io
 import os
 import uuid
+from datetime import UTC
 from typing import Any
 
 from fastapi import APIRouter, File, Query, UploadFile
+from integration_core.connectors import Capability
+from integration_core.connectors.builtin import sniff_csv
+from integration_core.errors import SecurityViolation
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-
-from integration_core.connectors import Capability, ConnectorKind
-from integration_core.connectors.builtin import sniff_csv
-from integration_core.errors import IntegrationError, SecurityViolation
 
 from .. import models as m
 from ..api_errors import APIError, bad_request, conflict
@@ -156,9 +155,9 @@ async def update_connector(connector_id: uuid.UUID, body: ConnectorPatch, ctx: P
         if v is not None:
             setattr(c, f, v)
             changed[f] = v
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    c.updated_at = datetime.now(timezone.utc)
+    c.updated_at = datetime.now(UTC)
     c.health_status = "unknown" if "config" in changed or "credential" in changed else c.health_status
     await audit(ctx.db, org_id=ctx.org_id, actor_id=ctx.user.id, actor_label=ctx.user.email, ip=ctx.ip,
                 action="connector.updated", resource_type="connector", resource_id=c.id, details=changed)

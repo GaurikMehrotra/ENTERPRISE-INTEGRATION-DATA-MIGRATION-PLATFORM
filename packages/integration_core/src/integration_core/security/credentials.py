@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Annotated, Any, Awaitable, Callable, Literal, Protocol, Union, runtime_checkable
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any, Literal, Protocol, runtime_checkable
 
 import httpx
 from pydantic import BaseModel, Field, SecretStr
@@ -72,7 +73,7 @@ class HmacSecret(BaseModel):
 
 
 CredentialSecret = Annotated[
-    Union[ApiKeyCredential, OAuth2ClientCredentials, OAuth2RefreshToken, BasicCredential, HmacSecret],
+    ApiKeyCredential | OAuth2ClientCredentials | OAuth2RefreshToken | BasicCredential | HmacSecret,
     Field(discriminator="kind"),
 ]
 

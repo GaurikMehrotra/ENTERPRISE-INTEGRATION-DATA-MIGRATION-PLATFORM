@@ -7,7 +7,7 @@ dead-letter and replay decisions, so callers never have to parse messages.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -63,7 +63,7 @@ class IntegrationError(Exception):
     def is_transient(self) -> bool:
         return self.category in TRANSIENT_CATEGORIES
 
-    def to_sync_error(self, **context: Any) -> "SyncError":
+    def to_sync_error(self, **context: Any) -> SyncError:
         return SyncError(
             category=self.category,
             message=self.safe_message,
@@ -81,7 +81,7 @@ class RateLimitedError(IntegrationError):
     category = ErrorCategory.RATE_LIMITED
 
 
-class TimeoutError_(IntegrationError):  # noqa: N801 - avoid shadowing builtin TimeoutError
+class TimeoutError_(IntegrationError):
     category = ErrorCategory.TIMEOUT
 
 
@@ -114,7 +114,7 @@ class SyncError(BaseModel):
     code: str | None = None
     details: dict[str, Any] = Field(default_factory=dict)
     retry_after: float | None = None
-    occurred_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    occurred_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_transient(self) -> bool:
@@ -137,18 +137,18 @@ def classify_exception(exc: BaseException) -> IntegrationError:
                             details={"type": type(exc).__name__})
 
 __all__ = [
-    "ErrorCategory",
-    "TRANSIENT_CATEGORIES",
     "QUARANTINE_CATEGORIES",
-    "IntegrationError",
-    "TransientError",
-    "RateLimitedError",
-    "TimeoutError_",
-    "PermanentError",
+    "TRANSIENT_CATEGORIES",
     "AuthenticationError",
     "ConfigurationError",
-    "SecurityViolation",
+    "ErrorCategory",
+    "IntegrationError",
     "MalformedRecordError",
+    "PermanentError",
+    "RateLimitedError",
+    "SecurityViolation",
     "SyncError",
+    "TimeoutError_",
+    "TransientError",
     "classify_exception",
 ]

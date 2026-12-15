@@ -13,10 +13,9 @@ import signal
 import socket
 import uuid
 
-from prometheus_client import start_http_server
-
 from integration_core import TenantContext, tenant_scope
 from integration_core.observability import configure_json_logging
+from prometheus_client import start_http_server
 
 from .config import get_settings
 from .db import org_session
@@ -40,7 +39,7 @@ async def handle(task: dict) -> None:
                 error = f"unknown task kind {task['kind']}"
             else:
                 result = await handler(task)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.exception("task failed", extra={"fields": {"task_id": task["id"]}})
             error = type(exc).__name__
         async with org_session(None) as db:
@@ -77,14 +76,14 @@ async def main() -> None:
         try:
             async with org_session(None) as db:
                 task = await queue.claim(db, worker_id, s.task_lease_seconds)
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("claim failed")
             task = None
         if task is None:
             sem.release()
             try:
                 await asyncio.wait_for(stop.wait(), timeout=s.worker_poll_seconds)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
             continue
         t = asyncio.create_task(handle(task))

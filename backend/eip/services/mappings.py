@@ -5,13 +5,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from pydantic import ValidationError
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from integration_core import EntitySchema, FieldSpec, MappingEngine, MappingSpec
 from integration_core.paths import flatten_paths
 from integration_core.sync.pipeline import PipelineConfig, RecordOutcome, RecordProcessor
+from pydantic import ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
 from ..api_errors import bad_request

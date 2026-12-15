@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,7 +37,7 @@ class Provenance(BaseModel):
     connector_type: str
     connector_id: str | None = None
     source_ref: str | None = None          # e.g. "file.csv#row=17", "GET /customers?page=3"
-    fetched_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    fetched_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     cursor: dict[str, Any] | None = None
     event_id: str | None = None            # inbound webhook / event identity, if any
 
@@ -77,7 +77,7 @@ class EntitySchema(BaseModel):
     version: int = 1
     description: str = ""
     key_field: str = "id"
-    fields: list["FieldSpec"] = Field(default_factory=list)
+    fields: list[FieldSpec] = Field(default_factory=list)
     pydantic_model: type[BaseModel] | None = Field(default=None, exclude=True)
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -128,11 +128,11 @@ from .validation.rules import FieldSpec  # noqa: E402  (resolve forward ref)
 EntitySchema.model_rebuild()
 
 __all__ = [
-    "ExternalId",
-    "Provenance",
-    "stable_json",
-    "content_hash",
     "CanonicalRecord",
     "EntitySchema",
     "EntitySchemaRegistry",
+    "ExternalId",
+    "Provenance",
+    "content_hash",
+    "stable_json",
 ]

@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import time
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, AsyncIterator, Awaitable, Callable, ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 import httpx
 from pydantic import BaseModel, Field
@@ -50,7 +51,7 @@ class AuthType(StrEnum):
     NONE = "none"
     API_KEY = "api_key"
     OAUTH2_CLIENT_CREDENTIALS = "oauth2_client_credentials"
-    OAUTH2_REFRESH_TOKEN = "oauth2_refresh_token"
+    OAUTH2_REFRESH_TOKEN = "oauth2_refresh_token"  # noqa: S105 - auth type name, not a secret
     BASIC = "basic"
     HMAC = "hmac_secret"
 
@@ -87,7 +88,7 @@ class HealthReport(BaseModel):
     status: HealthStatus
     message: str = ""
     latency_ms: float | None = None
-    checked_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    checked_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     details: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -172,7 +173,7 @@ class Connector(ABC):
         self._opened = False
         await self.emit(LifecycleEventType.CLOSED)
 
-    async def __aenter__(self) -> "Connector":
+    async def __aenter__(self) -> Connector:
         await self.open()
         return self
 

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, AsyncIterator, Literal
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -11,11 +12,21 @@ from ...errors import ConfigurationError, PermanentError
 from ...paths import MISSING, flatten_paths, get_path
 from ...sync.primitives import Cursor
 from ..base import (
-    AuthType, Capability, ConnectorKind, ConnectorSpec, EntityDescriptor, FieldDescriptor, RawRecord,
-    SourceConnector, SourcePage, TargetConnector, TargetRecord, WriteResult,
+    AuthType,
+    Capability,
+    ConnectorKind,
+    ConnectorSpec,
+    EntityDescriptor,
+    FieldDescriptor,
+    RawRecord,
+    SourceConnector,
+    SourcePage,
+    TargetConnector,
+    TargetRecord,
+    WriteResult,
 )
 from ..http import HttpConnectorMixin
-from ..pagination import NoPagination, PaginationStrategy, PageNumberPagination
+from ..pagination import NoPagination, PageNumberPagination, PaginationStrategy
 from ..registry import register_connector
 
 _HTTP_AUTH = frozenset({AuthType.NONE, AuthType.API_KEY, AuthType.OAUTH2_CLIENT_CREDENTIALS,
@@ -29,7 +40,7 @@ def _ts(v: Any) -> datetime | None:
         dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def _check_headers(v: dict[str, str]) -> dict[str, str]:
@@ -121,7 +132,8 @@ class RestSourceConnector(HttpConnectorMixin, SourceConnector):
         prev_body: bytes | None = None
         while params is not None:
             resp = await self.request("GET", e.path, params=params)
-            assert resp is not None
+            if resp is None:
+                raise PermanentError("Source returned no response")
             if prev_body is not None and resp.content == prev_body:
                 # A server that ignores the paging parameters would otherwise be read forever.
                 raise PermanentError("Source returned the same page twice; check the pagination settings")
@@ -244,7 +256,8 @@ class RestTargetConnector(HttpConnectorMixin, TargetConnector):
                                       headers=headers)
         else:
             resp = await self.request("POST", e.path, json=payload, headers=headers)
-        assert resp is not None
+        if resp is None:
+            raise PermanentError("Target returned no response")
         op: Literal["created", "updated", "unchanged"] = "created" if resp.status_code == 201 else "updated"
         target_id = None
         try:
@@ -266,7 +279,8 @@ class RestTargetConnector(HttpConnectorMixin, TargetConnector):
         offset = 0
         while len(out) < limit:
             resp = await self.request("GET", e.path, params={"offset": offset, "limit": 200})
-            assert resp is not None
+            if resp is None:
+                raise PermanentError("Target returned no response")
             body = resp.json()
             items = body if e.list_records_path is None else get_path(body, e.list_records_path)
             if not isinstance(items, list) or not items:
