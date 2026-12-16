@@ -1,4 +1,4 @@
-# CLAUDE.md: navigation guide
+# AGENTS.md: navigation guide
 
 Enterprise Integration & Data Migration Platform (**Project 1**). It provides the reusable package
 **`integration-core`**, which **Project 2** (the AI accounts-payable agent, built in a separate repository) consumes.
@@ -56,7 +56,7 @@ python scripts/check_reuse_guide.py         # must pass after any core change
 cd frontend && npx tsc --noEmit && npm run build
 ```
 
-## For future Claude sessions working on Project 2
+## For future AI assistant sessions working on Project 2
 1. Read `PROJECT2_REUSE_GUIDE.md`, then `PROJECT2_INTEGRATION_MAP.md`. Only consult `PACKAGE_API.md` for signatures.
    You should not need to scan `backend/` or `frontend/`.
 2. Depend on the core with a **pinned commit SHA**:

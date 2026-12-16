@@ -6,7 +6,7 @@ conflict-aware and reconciled along the way.
 
 It has two parts:
 - **`packages/integration_core/`**, the reusable integration package (`integration-core` 0.1.1). It is
-  framework-free and independently installable, and it is the foundation for Project 2. See `CLAUDE.md` and
+  framework-free and independently installable, and it is the foundation for Project 2. See `AGENTS.md` and
   `docs/architecture/`.
 - **The platform app**:
   - a FastAPI control plane;

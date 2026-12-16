@@ -1,7 +1,7 @@
 # Project 2 Reuse Guide: consuming `integration-core`
 
 This guide is for whoever builds **Project 2, the AI-assisted Invoice-to-Payment Operations Agent**, including a
-future Claude session. It is meant to be enough on its own, together with `CLAUDE.md`, `PACKAGE_API.md` and
+future AI assistant session. It is meant to be enough on its own, together with `AGENTS.md`, `PACKAGE_API.md` and
 `packages/integration_core/README.md`. You should not need to read the rest of Project 1.
 
 Every Python example below is executed by `scripts/check_reuse_guide.py`. Run that script after changing the core
