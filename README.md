@@ -86,6 +86,14 @@ make web            # :3000 web UI
 ```
 Open http://localhost:3000, register, and create an organization with **"Load the demo workspace"** ticked.
 
+**Windows / PowerShell: one command instead of the steps above** (after `scripts\test-all.ps1` has run once to
+install everything):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run-app.ps1
+```
+It starts PostgreSQL/Redis (on spare ports if 5432/6379 are taken), applies migrations, starts the demo systems, API,
+worker and web app, and opens the browser. Ctrl+C stops everything; data is kept. Logs are in `var/logs/`.
+
 Configuration lives in `EIP_*` environment variables. See `.env.example`. Outside `EIP_ENVIRONMENT=development`
 the API refuses to start unless all of these hold:
 - `EIP_JWT_SECRET` is set;

@@ -18,21 +18,21 @@ to keep this guide accurate.
 | Source root | `packages/integration_core/src/integration_core/` |
 | Distribution name | `integration-core` (import name `integration_core`) |
 | Version | `0.1.1` · public API version `1` |
-| Pinned commit for 0.1.1 | `154e3df343d2ed2a48a74e5789502cd7d7715ce5` (0.1.0 was `31fb27c110f34d3afe3b59647d86b48de4c17c94`) |
+| Pinned commit for 0.1.1 | `bd79decf4f5aa09a8695fef5e36795eda1cd9441` (0.1.0 was `c23148c61aff33a4009547b9cee65df643ce299a`) |
 | Release tag | `integration-core-v0.1.1` (planned; to be created on the commit above) |
 | Runnable example | `packages/integration_core/examples/standalone_pipeline.py` |
 
 ## 2. Installation method
 
-**Production / CI:** pin an immutable commit SHA. Never use a branch name. Version 0.1.1 is commit `154e3df343d2ed2a48a74e5789502cd7d7715ce5`:
+**Production / CI:** pin an immutable commit SHA. Never use a branch name. Version 0.1.1 is commit `bd79decf4f5aa09a8695fef5e36795eda1cd9441`:
 
 ```text
 # requirements.txt / pyproject dependency (PEP 508); general form: …@COMMIT_SHA#subdirectory=packages/integration_core
-integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@154e3df343d2ed2a48a74e5789502cd7d7715ce5#subdirectory=packages/integration_core
+integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@bd79decf4f5aa09a8695fef5e36795eda1cd9441#subdirectory=packages/integration_core
 ```
 
 ```bash
-pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@154e3df343d2ed2a48a74e5789502cd7d7715ce5#subdirectory=packages/integration_core"
+pip install "integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@bd79decf4f5aa09a8695fef5e36795eda1cd9441#subdirectory=packages/integration_core"
 # for later releases: git ls-remote https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git refs/tags/integration-core-vX.Y.Z → pin the SHA it returns
 ```
 

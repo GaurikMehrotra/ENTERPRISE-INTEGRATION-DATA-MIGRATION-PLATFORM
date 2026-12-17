@@ -51,7 +51,8 @@ make demo-systems / make api / make worker / make web    # ports 8100 / 8000 / (
 python packages/integration_core/examples/standalone_pipeline.py
 make test-core                              # core unit tests (no services); must pass after any core change
 make test-api / make test-ui                # API integration + Playwright UI tests (need the running stack)
-powershell -ExecutionPolicy Bypass -File scripts/test-all.ps1   # everything, start to finish, one command
+powershell -ExecutionPolicy Bypass -File scripts/test-all.ps1   # every test, start to finish, one command
+powershell -ExecutionPolicy Bypass -File scripts/run-app.ps1    # start the whole app (Ctrl+C stops it)
 python scripts/check_reuse_guide.py         # must pass after any core change
 cd frontend && npx tsc --noEmit && npm run build
 ```
@@ -61,7 +62,7 @@ cd frontend && npx tsc --noEmit && npm run build
    You should not need to scan `backend/` or `frontend/`.
 2. Depend on the core with a **pinned commit SHA**:
    `integration-core @ git+https://github.com/GaurikMehrotra/enterprise-integration-data-migration-platform.git@<SHA>#subdirectory=packages/integration_core`
-   (0.1.1 = `154e3df343d2ed2a48a74e5789502cd7d7715ce5`; 0.1.0 = `31fb27c110f34d3afe3b59647d86b48de4c17c94`). Assert `integration_core.API_VERSION == "1"`.
+   (0.1.1 = `bd79decf4f5aa09a8695fef5e36795eda1cd9441`; 0.1.0 = `c23148c61aff33a4009547b9cee65df643ce299a`). Assert `integration_core.API_VERSION == "1"`.
 3. Implement the store protocols (`IdempotencyStore`, `RecordStateStore`, cursor persistence, `AuditSink`,
    `CredentialResolver`, `Authorizer`) in Project 2. Use `backend/eip/services/runner.py`, `services/credentials.py`
    and `audit.py` as SQL reference implementations.
