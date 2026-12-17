@@ -54,7 +54,7 @@ export default function Onboarding() {
             <span className="font-medium">Load the demo workspace</span>
             <span className="block text-slate-500">
               Adds clearly-labelled DEMO connectors (messy customer CSV, legacy SQL database, OAuth2 REST API, webhook) and
-              a simulated CRM target, with ready-made mappings. Requires the demo systems service on port 8100.
+              a simulated CRM target, with ready-made mappings. Requires the demo systems service to be running.
             </span>
           </span>
         </label>

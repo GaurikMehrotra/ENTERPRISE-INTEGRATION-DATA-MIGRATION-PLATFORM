@@ -42,6 +42,7 @@ scripts/check_reuse_guide.py    executes every example in the Project 2 reuse gu
 | `docs/architecture/COMPATIBILITY_POLICY.md` | Versioning, breaking changes, pinning rules |
 | `packages/integration_core/README.md` | Package overview |
 | `README.md` | Operator guide, local setup, demo walkthrough, limitations |
+| `docs/DEPLOYMENT.md` | Free hosting: Vercel + Render (one service) + Neon + Upstash |
 
 ## Commands
 ```bash

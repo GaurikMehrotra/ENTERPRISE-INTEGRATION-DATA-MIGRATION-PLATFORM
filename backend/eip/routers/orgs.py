@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from .. import models as m
 from ..api_errors import APIError, bad_request, conflict, forbidden, not_found
 from ..audit import audit
+from ..clientip import client_ip
 from ..db import bind_org
 from ..deps import DB, CurrentUser, Org, Perm
 from ..rbac import PERMISSIONS, ROLE_RANK, ROLES, permissions_for
@@ -73,7 +74,7 @@ async def create_org(body: OrgIn, request: Request, user: CurrentUser, db: DB) -
     db.add(m.Membership(org_id=org.id, user_id=user.id, role="owner"))
     await db.commit()
     bind_org(db, org.id)
-    ip = request.client.host if request.client else None
+    ip = client_ip(request, None)
     await audit(db, org_id=org.id, actor_id=user.id, actor_label=user.email, ip=ip, action="org.created",
                 resource_type="organization", resource_id=org.id)
     if body.load_demo:

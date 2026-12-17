@@ -178,6 +178,11 @@ Metrics:
 | 14 | Local dev tooling (compose, env, Makefile), demo polish | Done |
 | 15 | Documentation, reuse guides, release | Done |
 
+## Free hosting (portfolio demo)
+Vercel (web app) + one Render free web service (API, worker and DEMO systems together) + Neon (database and
+uploaded files) + optional Upstash (rate limiting). Step-by-step guide: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Files: `Dockerfile`, `render.yaml`, `backend/start-hosted.sh`, `scripts/neon-setup.sql`, `frontend/proxy.ts`.
+
 ## Testing
 
 Three suites, from fastest to most complete:

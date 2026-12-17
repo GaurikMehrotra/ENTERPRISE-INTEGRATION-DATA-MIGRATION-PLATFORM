@@ -1,0 +1,26 @@
+# Render Blueprint: one free web service running the API, the background worker and the DEMO systems.
+# See docs/DEPLOYMENT.md. Values marked "sync: false" are asked for when you create the Blueprint; they are
+# secrets and are never stored in this repository.
+services:
+  - type: web
+    name: eip-backend
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: EIP_DATABASE_URL            # Neon, application role eip_app (direct connection, not "pooled")
+        sync: false
+      - key: EIP_MIGRATION_DATABASE_URL  # Neon, owner role (direct connection), used only for migrations
+        sync: false
+      - key: EIP_REDIS_URL               # Upstash Redis, rediss://... (optional: leave empty to skip)
+        sync: false
+      - key: EIP_CREDENTIAL_KEYS         # Fernet key, see docs/DEPLOYMENT.md
+        sync: false
+      - key: EIP_JWT_SECRET
+        generateValue: true
+      - key: EIP_PROXY_SECRET            # copy this value to Vercel as EIP_PROXY_SECRET
+        generateValue: true

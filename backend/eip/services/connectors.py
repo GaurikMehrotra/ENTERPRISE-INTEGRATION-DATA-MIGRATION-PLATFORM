@@ -26,7 +26,7 @@ from integration_core.security import (
     build_guarded_client,
     validate_url,
 )
-from integration_core.storage import LocalObjectStore
+from integration_core.storage import LocalObjectStore, ObjectStore
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
@@ -39,8 +39,13 @@ registry.load_entry_points()
 
 
 @lru_cache
-def object_store() -> LocalObjectStore:
-    return LocalObjectStore(get_settings().storage_root)
+def object_store() -> ObjectStore:
+    s = get_settings()
+    if s.storage_backend == "database":
+        from .blob_store import DatabaseObjectStore
+
+        return DatabaseObjectStore()
+    return LocalObjectStore(s.storage_root)
 
 
 @lru_cache

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from datetime import UTC
@@ -226,7 +227,7 @@ async def upload_file(ctx: Perm("files.upload"), file: UploadFile = File(...)) -
         raise bad_request("File appears to be binary, not delimited text")
     await file.seek(0)
     try:
-        key, size, sha = csvc.object_store().put(str(ctx.org_id), file.file, suffix=".csv",
+        key, size, sha = await asyncio.to_thread(csvc.object_store().put, str(ctx.org_id), file.file, suffix=".csv",
                                                  max_bytes=s.max_upload_mb * 1024 * 1024)
     except SecurityViolation as exc:
         raise APIError(413, "file_too_large", exc.safe_message) from None

@@ -12,6 +12,7 @@ from sqlalchemy import func, select, update
 from .. import models as m
 from ..api_errors import APIError, bad_request
 from ..audit import audit
+from ..clientip import client_ip
 from ..config import get_settings
 from ..deps import DB, CurrentUser
 from ..ratelimit import enforce
@@ -71,7 +72,7 @@ async def _issue(db, response: Response, user: m.User, family: uuid.UUID | None 
 
 
 def _ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return client_ip(request) or "unknown"
 
 
 @router.post("/register", response_model=TokenOut, status_code=201)

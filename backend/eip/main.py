@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import re
 import time
 import uuid
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +17,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
 from .api_errors import APIError, install_error_handlers
+from .clientip import client_ip
 from .config import get_settings
 from .db import engine
 from .metrics import HTTP_LATENCY, HTTP_REQUESTS
@@ -23,8 +27,28 @@ from .routers import auth, connectors, failures, jobs, mappings, ops, orgs, webh
 settings = get_settings()
 configure_json_logging(settings.log_level)
 
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """One-service hosting: run the background worker inside the API process when configured."""
+    stop = asyncio.Event()
+    task = None
+    if settings.run_worker_in_api:
+        from .worker import run as run_worker
+
+        task = asyncio.create_task(run_worker(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        if task is not None:
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(task, timeout=70)
+
+
 app = FastAPI(title="Enterprise Integration & Data Migration Platform", version="0.1.0",
-              docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+              docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None, lifespan=lifespan)
 install_error_handlers(app)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["*"],
@@ -38,7 +62,7 @@ async def correlation_and_metrics(request: Request, call_next):
     cid = request.headers.get("x-correlation-id", "")
     cid = cid if _CID.match(cid) else uuid.uuid4().hex
     set_correlation_id(cid)
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request) or "unknown"
     if request.url.path.startswith("/api/v1/"):
         ok, retry = await hit(f"ip:{ip}", settings.api_rate_limit_per_minute * 2)
         if not ok:
@@ -64,6 +88,12 @@ api = APIRouter(prefix="/api/v1")
 for r in (auth, orgs, connectors, mappings, jobs, failures, ops, webhooks):
     api.include_router(r.router)
 app.include_router(api)
+
+if settings.embed_demo_systems:
+    # DEMO ONLY: the simulated CRM and legacy API, served by the same process under /demo-systems.
+    from demo_systems.app import app as demo_systems_app
+
+    app.mount("/demo-systems", demo_systems_app)
 
 
 @app.get("/healthz", tags=["system"])

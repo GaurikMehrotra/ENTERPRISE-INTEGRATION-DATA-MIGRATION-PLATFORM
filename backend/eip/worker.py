@@ -52,24 +52,16 @@ async def handle(task: dict) -> None:
         log.info("task finished", extra={"fields": {"task_id": task["id"], "error": error}})
 
 
-async def main() -> None:
+async def run(stop: asyncio.Event) -> None:
+    """Claim and run tasks until ``stop`` is set. Used by ``python -m eip.worker`` and, in one-service hosting,
+    inside the API process (``EIP_RUN_WORKER_IN_API``)."""
     s = get_settings()
-    configure_json_logging(s.log_level)
-    port = int(os.environ.get("EIP_WORKER_METRICS_PORT", "9101"))
-    try:
-        start_http_server(port, addr="127.0.0.1")
-    except OSError:
-        log.warning("worker metrics port in use; metrics disabled")
     worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
     sem = asyncio.Semaphore(s.worker_concurrency)
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        try:
-            loop.add_signal_handler(sig, stop.set)
-        except NotImplementedError:   # Windows event loops do not support signal handlers
-            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
+    wake = queue.wake_event()
     running: set[asyncio.Task] = set()
+    busy_until = 0.0   # poll quickly until then (recent work or a wake-up); back off afterwards
+    loop = asyncio.get_running_loop()
     log.info("worker started", extra={"fields": {"worker": worker_id, "concurrency": s.worker_concurrency}})
     while not stop.is_set():
         await sem.acquire()
@@ -81,17 +73,48 @@ async def main() -> None:
             task = None
         if task is None:
             sem.release()
-            try:
-                await asyncio.wait_for(stop.wait(), timeout=s.worker_poll_seconds)
-            except TimeoutError:
-                pass
+            timeout = s.worker_poll_seconds
+            if s.worker_idle_max_seconds > s.worker_poll_seconds and loop.time() > busy_until and not running:
+                try:
+                    async with org_session(None) as db:
+                        due = await queue.seconds_until_next_due(db)
+                    timeout = s.worker_idle_max_seconds if due is None else min(
+                        s.worker_idle_max_seconds, max(s.worker_poll_seconds, due))
+                except Exception:
+                    log.exception("queue check failed")
+            wake.clear()
+            waiters = [asyncio.ensure_future(stop.wait()), asyncio.ensure_future(wake.wait())]
+            _done, pending = await asyncio.wait(waiters, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+            for w in pending:
+                w.cancel()
+            if wake.is_set():
+                busy_until = loop.time() + 60
             continue
+        busy_until = loop.time() + 60
         t = asyncio.create_task(handle(task))
         running.add(t)
         t.add_done_callback(lambda tt: (running.discard(tt), sem.release()))
     log.info("worker stopping; waiting for running tasks")
     if running:
         await asyncio.wait(running, timeout=60)
+
+
+async def main() -> None:
+    s = get_settings()
+    configure_json_logging(s.log_level)
+    port = int(os.environ.get("EIP_WORKER_METRICS_PORT", "9101"))
+    try:
+        start_http_server(port, addr="127.0.0.1")
+    except OSError:
+        log.warning("worker metrics port in use; metrics disabled")
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except NotImplementedError:   # Windows event loops do not support signal handlers
+            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
+    await run(stop)
 
 
 if __name__ == "__main__":

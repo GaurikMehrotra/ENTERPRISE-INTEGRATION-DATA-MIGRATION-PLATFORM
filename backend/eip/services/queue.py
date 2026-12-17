@@ -8,6 +8,7 @@ Delivery is at-least-once; all handlers are idempotent.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -17,6 +18,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models as m
+
+# Wakes a worker running in the same process (one-service hosting) as soon as work is queued, so it can back off
+# while idle. Workers in other processes still find the task on their next queue check.
+_wake = asyncio.Event()
+
+
+def wake_event() -> asyncio.Event:
+    return _wake
 
 
 async def enqueue(db: AsyncSession, org_id: uuid.UUID, kind: str, payload: dict[str, Any], *,
@@ -28,6 +37,7 @@ async def enqueue(db: AsyncSession, org_id: uuid.UUID, kind: str, payload: dict[
         stmt = stmt.on_conflict_do_nothing(index_elements=["dedupe_key"],
                                            index_where=text("status in ('queued','running') and dedupe_key is not null"))
     await db.execute(stmt)
+    _wake.set()
 
 
 CLAIM_SQL = text("""
@@ -45,6 +55,19 @@ async def claim(db: AsyncSession, worker: str, lease_seconds: int) -> dict[str, 
     row = (await db.execute(CLAIM_SQL, {"worker": worker, "lease": lease_seconds})).mappings().first()
     await db.commit()
     return dict(row) if row else None
+
+
+NEXT_DUE_SQL = text("""
+SELECT EXTRACT(EPOCH FROM min(CASE WHEN status='queued' THEN run_at ELSE locked_until END) - now())
+FROM task_queue WHERE status IN ('queued', 'running')
+""")
+
+
+async def seconds_until_next_due(db: AsyncSession) -> float | None:
+    """Seconds until the next queued task is due (or a running lease expires); None when the queue is empty."""
+    v = (await db.execute(NEXT_DUE_SQL)).scalar()
+    await db.commit()
+    return None if v is None else float(v)
 
 
 async def heartbeat(db: AsyncSession, task_id: int, lease_seconds: int) -> None:

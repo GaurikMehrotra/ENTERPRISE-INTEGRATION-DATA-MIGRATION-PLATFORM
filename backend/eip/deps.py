@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import models as m
 from .api_errors import APIError, forbidden
+from .clientip import client_ip
 from .config import get_settings
 from .db import bind_org, get_db
 from .ratelimit import enforce
@@ -83,7 +84,7 @@ async def org_context(request: Request, user: CurrentUser, db: DB,
     bind_org(db, org_id)       # ... so the next one starts with the tenant bound for RLS
     request.state.org_id = str(org_id)
     return OrgCtx(db=db, user=user, org=mem.organization, role=mem.role,
-                  ip=request.client.host if request.client else None)
+                  ip=client_ip(request, None))
 
 
 Org = Annotated[OrgCtx, Depends(org_context)]

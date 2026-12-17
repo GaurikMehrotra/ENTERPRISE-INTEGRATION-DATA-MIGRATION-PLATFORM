@@ -50,7 +50,7 @@ export default function DemoPage() {
   }
   return (
     <>
-      <PageHeader title="Guided demo: messy customer migration" badge={<DemoBadge />} description="Every number you will see comes from real processing of the sample data. The simulated CRM is a separate local service (port 8100) with real storage." />
+      <PageHeader title="Guided demo: messy customer migration" badge={<DemoBadge />} description="Every number you will see comes from real processing of the sample data. The simulated CRM is a separate service with real storage." />
       <ErrorBox error={err} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Walkthrough">
