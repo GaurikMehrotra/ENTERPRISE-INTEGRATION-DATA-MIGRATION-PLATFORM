@@ -13,7 +13,9 @@
 #>
 param([switch]$NoBrowser)
 
-$ErrorActionPreference = "Stop"
+# "Continue": Windows PowerShell 5.1 turns progress text that native tools (docker, npm) write to stderr into
+# errors; with "Stop" that would abort the script. Real failures are detected from exit codes instead.
+$ErrorActionPreference = "Continue"
 $OnWindows = ($PSVersionTable.PSEdition -eq "Desktop") -or ($IsWindows -eq $true)
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
@@ -68,6 +70,7 @@ function Start-Svc([string]$name, [string]$exe, [string[]]$arguments, [string]$d
             RedirectStandardOutput = (Join-Path $LogDir "$name.log"); RedirectStandardError = (Join-Path $LogDir "$name.err.log") }
     if ($OnWindows) { $p.WindowStyle = "Hidden" }
     $proc = Start-Process @p
+    if (-not $proc) { Fail "could not start $name" }
     [void]$Started.Add([pscustomobject]@{ Name = $name; Proc = $proc })
     Say "  started $name"
 }
@@ -83,7 +86,7 @@ function Stop-All {
             Say "  stopped $($s.Name)"
         }
     }
-    & docker compose stop 2>&1 | Out-Null
+    & docker compose stop 2>$null | Out-Null
     Say "  stopped PostgreSQL and Redis (your data is kept)"
 }
 
@@ -93,7 +96,7 @@ try {
     # 1. Checks
     if (-not (Test-Path $Py)) { Fail "Python environment missing. Run once: powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1" }
     if (-not (Test-Path (Join-Path $Root "frontend\node_modules"))) { Fail "Frontend packages missing. Run once: powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1" }
-    & docker info --format "{{.ServerVersion}}" 2>&1 | Out-Null
+    & docker info --format "{{.ServerVersion}}" 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "Docker is not running. Start Docker Desktop, wait until it says 'running', then rerun." }
     # Ports for the app itself: the usual ones, or the next free ones if another program (for example another
     # project's Docker containers) already uses them. Nothing else is touched.
@@ -130,7 +133,7 @@ try {
     $env:EIP_MIGRATION_DATABASE_URL = "postgresql+psycopg2://eip:eip_dev@localhost:$pgPort/eip"
     $env:EIP_REDIS_URL = "redis://localhost:$redisPort/0"
     Say "Database and Redis (PostgreSQL :$pgPort, Redis :$redisPort)..." Cyan
-    & docker compose up -d --wait 2>&1 | Out-Host
+    & docker compose up -d --wait | Out-Host
     if ($LASTEXITCODE -ne 0) { Fail "docker compose could not start PostgreSQL/Redis (see the lines above)." }
 
     Say "Database migrations..." Cyan
