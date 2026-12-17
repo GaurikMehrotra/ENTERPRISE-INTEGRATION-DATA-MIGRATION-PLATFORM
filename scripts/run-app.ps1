@@ -6,8 +6,9 @@
 .DESCRIPTION
     Run from the repository root (Windows PowerShell 5.1 or PowerShell 7):
         powershell -ExecutionPolicy Bypass -File scripts\run-app.ps1
-    Then open http://localhost:3000, click "Create account" the first time, "Sign in" after that.
+    Then open the web address it prints (normally http://localhost:3000), click "Create account" the first time, "Sign in" after that.
     First run: if packages are not installed yet, run scripts\test-all.ps1 once (it installs everything).
+    If another program already uses a port (3000, 8000, 8100, 5432, 6379), the next free one is used instead.
     Logs: var\logs\<service>.log. Data is kept between runs ('docker compose down -v' wipes it).
 #>
 param([switch]$NoBrowser)
@@ -94,11 +95,24 @@ try {
     if (-not (Test-Path (Join-Path $Root "frontend\node_modules"))) { Fail "Frontend packages missing. Run once: powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1" }
     & docker info --format "{{.ServerVersion}}" 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "Docker is not running. Start Docker Desktop, wait until it says 'running', then rerun." }
-    $busy = @(8000, 8100, 3000 | Where-Object { Test-Port $_ })
-    if ($busy.Count -gt 0) {
-        foreach ($port in $busy) { Say "  port $port is used by: $(Get-PortOwner $port)" Yellow }
-        Fail "Ports $($busy -join ', ') are in use (an earlier run is probably still open). Close that window, or run:`n  Get-NetTCPConnection -LocalPort 8000,8100,3000 -State Listen | ForEach-Object { Stop-Process -Id `$_.OwningProcess -Force }"
+    # Ports for the app itself: the usual ones, or the next free ones if another program (for example another
+    # project's Docker containers) already uses them. Nothing else is touched.
+    function Pick([int[]]$candidates, [string]$what) {
+        foreach ($p in $candidates) {
+            if (-not (Test-Port $p)) {
+                if ($p -ne $candidates[0]) { Say "  $what will use port $p ($($candidates[0]) is used by $(Get-PortOwner $candidates[0]))" Yellow }
+                return $p
+            }
+        }
+        Fail "no free port for $what (tried $($candidates -join ', '))"
     }
+    $apiPort = Pick @(8000, 8001, 8002, 8003, 8010) "API"
+    $demoPort = Pick @(8100, 8101, 8102, 8103, 8110) "Demo systems"
+    $webPort = Pick @(3000, 3002, 3003, 3004, 3010) "Web app"
+    $env:EIP_DEMO_SYSTEMS_URL = "http://localhost:$demoPort"
+    $env:EIP_DEV_ALLOWED_HOSTS = "[`"localhost:$demoPort`", `"127.0.0.1:$demoPort`"]"
+    $env:EIP_CORS_ORIGINS = "[`"http://localhost:$webPort`"]"
+    $env:EIP_API_URL = "http://127.0.0.1:$apiPort"
 
     # 2. Database + Redis: this project's containers if already running, otherwise a free host port
     $running = @(& docker compose ps --status running --services 2>$null)
@@ -106,9 +120,9 @@ try {
         $pgPort = [int]((& docker compose port postgres 5432 2>$null | Select-Object -First 1).ToString().Split(":")[-1])
         $redisPort = [int]((& docker compose port redis 6379 2>$null | Select-Object -First 1).ToString().Split(":")[-1])
     } else {
-        $pgPort = @(5432, 55432, 55433) | Where-Object { -not (Test-Port $_) } | Select-Object -First 1
-        $redisPort = @(6379, 56379, 56380) | Where-Object { -not (Test-Port $_) } | Select-Object -First 1
-        if (-not $pgPort -or -not $redisPort) { Fail "No free port for PostgreSQL/Redis (tried 5432, 55432, 55433 / 6379, 56379, 56380)." }
+        $pgPort = @(5432, 55432, 55433, 55434, 55440) | Where-Object { -not (Test-Port $_) } | Select-Object -First 1
+        $redisPort = @(6379, 56379, 56380, 56381, 56390) | Where-Object { -not (Test-Port $_) } | Select-Object -First 1
+        if (-not $pgPort -or -not $redisPort) { Fail "No free port for PostgreSQL/Redis (tried 5432, 55432-55440 / 6379, 56379-56390)." }
     }
     $env:EIP_PG_PORT = "$pgPort"
     $env:EIP_REDIS_PORT = "$redisPort"
@@ -130,34 +144,38 @@ try {
     }
     if (-not $migOk) { Show-LogTail "migrations"; Fail "database migrations failed" }
 
-    # 3. Web build (only when missing)
-    if (-not (Test-Path (Join-Path $Root "frontend\.next\BUILD_ID"))) {
-        Say "Building the web app (first run only, about a minute)..." Cyan
+    # 3. Web build: the API address is built into the web app, so rebuild when it is missing or the API port changed
+    $marker = Join-Path $Root "frontend\.next\eip-api-url.txt"
+    $builtFor = "http://127.0.0.1:8000"
+    if (Test-Path $marker) { $builtFor = (Get-Content $marker -Raw).Trim() }
+    if (-not (Test-Path (Join-Path $Root "frontend\.next\BUILD_ID")) -or $builtFor -ne $env:EIP_API_URL) {
+        Say "Building the web app (about a minute)..." Cyan
         Push-Location (Join-Path $Root "frontend")
         & $Npm run build 2>&1 | Out-File (Join-Path $LogDir "web-build.log") -Encoding utf8
         $buildOk = ($LASTEXITCODE -eq 0)
         Pop-Location
         if (-not $buildOk) { Show-LogTail "web-build"; Fail "web app build failed" }
+        Set-Content -Path $marker -Value $env:EIP_API_URL -Encoding ascii
     }
 
     # 4. Services
     Say "Starting services..." Cyan
     $backend = Join-Path $Root "backend"
-    Start-Svc "demo-systems" $Py @("-m", "uvicorn", "demo_systems.app:app", "--host", "127.0.0.1", "--port", "8100", "--no-server-header") $backend
-    Start-Svc "api" $Py @("-m", "uvicorn", "eip.main:app", "--host", "127.0.0.1", "--port", "8000", "--no-server-header") $backend
+    Start-Svc "demo-systems" $Py @("-m", "uvicorn", "demo_systems.app:app", "--host", "127.0.0.1", "--port", "$demoPort", "--no-server-header") $backend
+    Start-Svc "api" $Py @("-m", "uvicorn", "eip.main:app", "--host", "127.0.0.1", "--port", "$apiPort", "--no-server-header") $backend
     Start-Svc "worker" $Py @("-m", "eip.worker") $backend
-    Start-Svc "web" "node" @("node_modules/next/dist/bin/next", "start", "-p", "3000") (Join-Path $Root "frontend")
+    Start-Svc "web" "node" @("node_modules/next/dist/bin/next", "start", "-p", "$webPort") (Join-Path $Root "frontend")
 
-    if (-not (Wait-Http "http://127.0.0.1:8000/readyz" 90)) { Show-LogTail "api"; Fail "the API did not start" }
-    if (-not (Wait-Http "http://localhost:3000/login" 90)) { Show-LogTail "web"; Fail "the web app did not start" }
+    if (-not (Wait-Http "http://127.0.0.1:$apiPort/readyz" 90)) { Show-LogTail "api"; Fail "the API did not start" }
+    if (-not (Wait-Http "http://localhost:$webPort/login" 90)) { Show-LogTail "web"; Fail "the web app did not start" }
 
     Say ""
     Say "=== The app is running ===" Green
-    Say "  Web app:   http://localhost:3000   (first time: 'Create account'; after that: 'Sign in')" Green
-    Say "  API docs:  http://127.0.0.1:8000/api/docs" Green
+    Say "  Web app:   http://localhost:$webPort   (first time: 'Create account'; after that: 'Sign in')" Green
+    Say "  API docs:  http://127.0.0.1:$apiPort/api/docs" Green
     Say "  Logs:      var\logs\" Green
     Say "Press Ctrl+C in this window to stop everything." Yellow
-    if (-not $NoBrowser) { try { Start-Process "http://localhost:3000" } catch { } }
+    if (-not $NoBrowser) { try { Start-Process "http://localhost:$webPort" } catch { } }
 
     # 5. Keep running; if a service crashes, show why and stop
     while ($true) {

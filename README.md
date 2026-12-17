@@ -91,8 +91,9 @@ install everything):
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run-app.ps1
 ```
-It starts PostgreSQL/Redis (on spare ports if 5432/6379 are taken), applies migrations, starts the demo systems, API,
-worker and web app, and opens the browser. Ctrl+C stops everything; data is kept. Logs are in `var/logs/`.
+It starts PostgreSQL/Redis, applies migrations, starts the demo systems, API,
+worker and web app, and opens the browser. If another program already uses one of its ports (3000, 8000, 8100,
+5432, 6379), it uses the next free one and prints the address. Ctrl+C stops everything; data is kept. Logs are in `var/logs/`.
 
 Configuration lives in `EIP_*` environment variables. See `.env.example`. Outside `EIP_ENVIRONMENT=development`
 the API refuses to start unless all of these hold:
